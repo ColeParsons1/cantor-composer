@@ -1,0 +1,178 @@
+"""Two-voice voice leading: a rule checker and a bass-line generator.
+
+Rules (all machine-checkable, see :func:`check_lines`):
+
+``range``           every note of a voice lies inside that voice's range
+``max_leap``        no melodic interval larger than the voice's limit
+``leap_resolution`` in the upper voice, a leap larger than a perfect 4th must
+                    be followed by a step (1-2 semitones) in the opposite
+                    direction
+``parallels``       no parallel perfect 5ths or octaves/unisons: two
+                    successive vertical intervals that are both P5 (or both
+                    P8/P1) while both voices move in the same direction
+``crossing``        the lower voice never sounds above the upper voice
+
+The bass generator chooses one chord tone per harmonic onset with a Viterbi
+search, so the result is the smoothest line that satisfies every rule against
+the melody (or ``None`` if no such line exists).
+"""
+
+from collections import namedtuple
+
+Violation = namedtuple("Violation", "rule index message")
+
+
+class Rules(object):
+    """Tunable limits for the checker; defaults suit soprano + bass."""
+
+    def __init__(self, upper_range=(60, 84), lower_range=(40, 62),
+                 upper_max_leap=9, lower_max_leap=12, leap_threshold=5):
+        self.upper_range = upper_range
+        self.lower_range = lower_range
+        self.upper_max_leap = upper_max_leap
+        self.lower_max_leap = lower_max_leap
+        # A leap is any interval strictly larger than this many semitones.
+        self.leap_threshold = leap_threshold
+
+
+DEFAULT_RULES = Rules()
+
+
+def check_range(line, lo, hi, voice="upper"):
+    return [Violation("range", i, "%s note %d outside %d..%d" % (voice, p, lo, hi))
+            for i, p in enumerate(line) if not lo <= p <= hi]
+
+
+def check_max_leap(line, limit, voice="upper"):
+    out = []
+    for i in range(1, len(line)):
+        leap = abs(line[i] - line[i - 1])
+        if leap > limit:
+            out.append(Violation("max_leap", i, "%s leaps %d semitones (max %d)"
+                                 % (voice, leap, limit)))
+    return out
+
+
+def check_leap_resolution(line, threshold=5):
+    """A leap > ``threshold`` must be followed by an opposite-direction step."""
+    out = []
+    for i in range(1, len(line) - 1):
+        leap = line[i] - line[i - 1]
+        if abs(leap) > threshold:
+            nxt = line[i + 1] - line[i]
+            if not (1 <= abs(nxt) <= 2 and (nxt > 0) != (leap > 0)):
+                out.append(Violation(
+                    "leap_resolution", i + 1,
+                    "leap of %+d not resolved by a contrary step (got %+d)"
+                    % (leap, nxt)))
+    return out
+
+
+def is_parallel_perfect(u0, l0, u1, l1):
+    """True if (u0,l0)->(u1,l1) is a parallel 5th or octave/unison."""
+    du, dl = u1 - u0, l1 - l0
+    if du == 0 or dl == 0 or (du > 0) != (dl > 0):
+        return False
+    i0, i1 = (u0 - l0) % 12, (u1 - l1) % 12
+    return (i0 == 7 and i1 == 7) or (i0 == 0 and i1 == 0)
+
+
+def check_parallels(upper, lower):
+    out = []
+    for i in range(1, min(len(upper), len(lower))):
+        if is_parallel_perfect(upper[i - 1], lower[i - 1], upper[i], lower[i]):
+            kind = "5ths" if (upper[i] - lower[i]) % 12 == 7 else "octaves"
+            out.append(Violation("parallels", i, "parallel %s into onset %d"
+                                 % (kind, i)))
+    return out
+
+
+def check_crossing(upper, lower):
+    return [Violation("crossing", i, "lower %d above upper %d" % (l, u))
+            for i, (u, l) in enumerate(zip(upper, lower)) if l > u]
+
+
+def check_lines(upper, lower, rules=DEFAULT_RULES, upper_full=None):
+    """Check two aligned voices (one pitch per harmonic onset).
+
+    ``upper_full`` is the complete melody line used for the single-voice
+    rules (range, max leap, leap resolution); ``upper`` is the melody sampled
+    at the bass onsets and is used for the two-voice rules.
+    """
+    full = upper if upper_full is None else upper_full
+    v = []
+    v += check_range(full, rules.upper_range[0], rules.upper_range[1], "upper")
+    v += check_range(lower, rules.lower_range[0], rules.lower_range[1], "lower")
+    v += check_max_leap(full, rules.upper_max_leap, "upper")
+    v += check_max_leap(lower, rules.lower_max_leap, "lower")
+    v += check_leap_resolution(full, rules.leap_threshold)
+    v += check_parallels(upper, lower)
+    v += check_crossing(upper, lower)
+    return v
+
+
+def bass_candidates(key, root, rules=DEFAULT_RULES):
+    """``(pitch, cost)`` chord tones in the bass range; roots are cheapest."""
+    pcs = key.chord_pcs(root)
+    role_cost = {pcs[0]: 0.0, pcs[1]: 1.5, pcs[2]: 2.5}
+    lo, hi = rules.lower_range
+    return [(p, role_cost[p % 12]) for p in range(lo, hi + 1) if p % 12 in role_cost]
+
+
+def generate_bass(key, onsets, rules=DEFAULT_RULES, final_root=True):
+    """Pick a bass pitch for each onset.
+
+    ``onsets`` is a list of ``(chord_root_degree, melody_pitch, strong)``.
+    Strong onsets (downbeats) pay extra for non-root tones. Returns a list of
+    pitches or ``None`` if every line breaks a rule.
+    """
+    if not onsets:
+        return []
+    layers = []
+    for idx, (root, mel, strong) in enumerate(onsets):
+        cands = []
+        for p, cost in bass_candidates(key, root, rules):
+            if p > mel:
+                continue  # crossing
+            if (mel - p) % 12 == 0 and mel - p < 12:
+                continue  # avoid unisons with the melody
+            if strong:
+                cost *= 2.0
+            if idx == len(onsets) - 1 and final_root and cost > 0:
+                continue
+            # Prefer a bass that sits roughly an octave-and-a-bit below.
+            cost += abs((mel - p) - 19) * 0.05
+            cands.append((p, cost))
+        layers.append(cands)
+        if not cands:
+            return None
+
+    # Viterbi: best[i][p] = (total cost, previous pitch)
+    best = [{p: (c, None) for p, c in layers[0]}]
+    for i in range(1, len(layers)):
+        mel_prev, mel_cur = onsets[i - 1][1], onsets[i][1]
+        cur = {}
+        for p, c in layers[i]:
+            choice = None
+            for q, (qc, _) in best[i - 1].items():
+                leap = abs(p - q)
+                if leap > rules.lower_max_leap:
+                    continue
+                if is_parallel_perfect(mel_prev, q, mel_cur, p):
+                    continue
+                total = qc + c + leap * 0.35 + (2.5 if leap == 0 else 0.0)
+                if choice is None or total < choice[0] or (
+                        total == choice[0] and q < choice[1]):
+                    choice = (total, q)
+            if choice is not None:
+                cur[p] = choice
+        if not cur:
+            return None
+        best.append(cur)
+    # Backtrack from the cheapest final state (ties -> lowest pitch).
+    p = min(best[-1], key=lambda k: (best[-1][k][0], k))
+    line = [p]
+    for i in range(len(best) - 1, 0, -1):
+        p = best[i][p][1]
+        line.append(p)
+    return line[::-1]

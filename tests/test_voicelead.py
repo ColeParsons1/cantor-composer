@@ -1,0 +1,111 @@
+import unittest
+
+from cantor.melody import check_piece, compose
+from cantor.theory import Key, Note
+from cantor.voicelead import (DEFAULT_RULES, Rules, check_crossing, check_leap_resolution,
+                              check_lines, check_max_leap, check_parallels,
+                              check_range, generate_bass, is_parallel_perfect)
+
+
+def rules_of(violations):
+    return sorted(set(v.rule for v in violations))
+
+
+class RuleCheckerTests(unittest.TestCase):
+    def test_clean_lines_pass(self):
+        upper = [72, 71, 72, 74, 72]
+        lower = [48, 55, 57, 55, 48]
+        self.assertEqual(check_lines(upper, lower), [])
+
+    def test_planted_parallel_fifths(self):
+        v = check_parallels([67, 69], [60, 62])
+        self.assertEqual(rules_of(v), ["parallels"])
+        self.assertIn("5ths", v[0].message)
+
+    def test_planted_parallel_octaves_and_compound(self):
+        self.assertEqual(len(check_parallels([72, 74], [60, 62])), 1)   # octave
+        self.assertEqual(len(check_parallels([79, 81], [48, 50])), 1)   # 12th -> 12th
+        self.assertTrue(is_parallel_perfect(72, 48, 74, 50))           # 2 octaves
+
+    def test_not_parallel_when_contrary_or_oblique(self):
+        self.assertEqual(check_parallels([67, 67], [60, 60]), [])   # repeated
+        self.assertEqual(check_parallels([67, 74], [60, 55]), [])   # contrary fifths
+        self.assertEqual(check_parallels([67, 67], [60, 55]), [])   # oblique
+        self.assertEqual(check_parallels([67, 69], [60, 65]), [])   # 5th -> 3rd
+
+    def test_planted_unresolved_leap(self):
+        self.assertEqual(rules_of(check_leap_resolution([60, 69, 71])), ["leap_resolution"])
+        self.assertEqual(rules_of(check_leap_resolution([60, 69, 69])), ["leap_resolution"])
+        self.assertEqual(check_leap_resolution([60, 69, 67]), [])
+        self.assertEqual(check_leap_resolution([69, 60, 62]), [])
+        self.assertEqual(check_leap_resolution([60, 65, 69]), [])   # a 4th is not a leap here
+
+    def test_planted_range_and_max_leap(self):
+        self.assertEqual(rules_of(check_range([59, 60], 60, 84)), ["range"])
+        self.assertEqual(rules_of(check_max_leap([60, 76], 9)), ["max_leap"])
+        self.assertEqual(check_max_leap([60, 69], 9), [])
+
+    def test_planted_crossing(self):
+        self.assertEqual(rules_of(check_crossing([60, 62], [55, 64])), ["crossing"])
+
+    def test_check_lines_reports_every_planted_rule(self):
+        upper = [67, 69, 85, 70]   # P5->P5 parallel, leap to 85 (range + max leap)
+        lower = [60, 62, 50, 72]   # crossing at the end
+        found = rules_of(check_lines(upper, lower))
+        for rule in ("parallels", "range", "max_leap", "leap_resolution", "crossing"):
+            self.assertIn(rule, found)
+
+    def test_custom_rules(self):
+        strict = Rules(upper_max_leap=2)
+        self.assertEqual(rules_of(check_lines([60, 64], [48, 48], strict)), ["max_leap"])
+
+
+class BassGeneratorTests(unittest.TestCase):
+    def test_bass_uses_chord_tones_and_obeys_rules(self):
+        key = Key("C", "major")
+        melody = [72, 72, 71, 72]
+        chords = [0, 3, 4, 0]
+        onsets = [(c, m, True) for c, m in zip(chords, melody)]
+        bass = generate_bass(key, onsets)
+        self.assertEqual(len(bass), 4)
+        for p, c in zip(bass, chords):
+            self.assertIn(p % 12, key.chord_pcs(c))
+        self.assertEqual(bass[-1] % 12, 0)  # ends on the root
+        self.assertEqual(check_lines(melody, bass), [])
+
+    def test_impossible_constraints_return_none(self):
+        key = Key("C", "major")
+        # Melody below the whole bass range makes every candidate cross.
+        self.assertIsNone(generate_bass(key, [(0, 30, True)]))
+
+
+class SeededPiecesPass(unittest.TestCase):
+    def test_seeded_pieces_have_no_violations(self):
+        for key, mode in (("G", "major"), ("C", "major"), ("D", "minor"),
+                          ("E", "dorian"), ("Bb", "mixolydian"), ("F#", "aeolian")):
+            for seed in range(8):
+                piece = compose(key, mode, 16, seed)
+                self.assertEqual(check_piece(piece), [], (key, mode, seed))
+
+    def test_planted_violation_in_a_real_piece_is_caught(self):
+        piece = compose("G", "major", 8, 3)
+        # Move the bass so the first two onsets form parallel octaves.
+        u0, u1 = piece.upper_at_bass_onsets()[:2]
+        lowered = list(piece.bass)
+        lowered[0] = lowered[0]._replace(pitch=u0 - 24)
+        lowered[1] = lowered[1]._replace(pitch=u1 - 24)
+        if (u1 - u0) == 0:
+            self.skipTest("melody repeats; no motion to make parallel")
+        piece.bass = lowered
+        self.assertIn("parallels", rules_of(check_piece(piece)))
+        # And an unresolved leap planted in the melody.
+        piece2 = compose("G", "major", 8, 3)
+        m = list(piece2.melody)
+        m[1] = m[1]._replace(pitch=m[0].pitch + 8)
+        m[2] = m[2]._replace(pitch=m[1].pitch + 1)
+        piece2.melody = m
+        self.assertIn("leap_resolution", rules_of(check_piece(piece2)))
+
+
+if __name__ == "__main__":
+    unittest.main()
