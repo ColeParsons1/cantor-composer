@@ -1,0 +1,7 @@
+__pycache__/
+*.pyc
+.DS_Store
+._*
+
+# Scratch renders (the committed samples are piece.mid / piece.html)
+out/
