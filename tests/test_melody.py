@@ -1,0 +1,92 @@
+import os
+import random
+import shutil
+import tempfile
+import unittest
+
+from cantor import cli
+from cantor.melody import (BEATS_PER_BAR, check_piece, compose, plan_harmony)
+from cantor.midi import piece_to_midi
+from cantor.report import html_report, text_report
+
+
+class CompositionTests(unittest.TestCase):
+    def test_same_seed_same_piece_and_bytes(self):
+        a = compose("G", "major", 16, 3)
+        b = compose("G", "major", 16, 3)
+        self.assertEqual(a.melody, b.melody)
+        self.assertEqual(a.bass, b.bass)
+        self.assertEqual(piece_to_midi(a), piece_to_midi(b))
+
+    def test_different_seeds_differ(self):
+        self.assertNotEqual(compose("G", "major", 16, 3).melody,
+                            compose("G", "major", 16, 4).melody)
+
+    def test_bars_are_full_and_contiguous(self):
+        for bars in (1, 3, 8, 13, 16):
+            p = compose("C", "major", bars, 2)
+            t = 0.0
+            for n in p.melody:
+                self.assertAlmostEqual(n.start, t)
+                t += n.dur
+            self.assertAlmostEqual(t, bars * BEATS_PER_BAR)
+            self.assertEqual(sum(n.dur for n in p.bass), bars * BEATS_PER_BAR)
+            self.assertEqual(check_piece(p), [])
+
+    def test_cadence(self):
+        for seed in range(10):
+            p = compose("D", "major", 16, seed)
+            k = p.key
+            self.assertEqual(p.chords[-1], 0)
+            self.assertEqual(p.chords[-2], 4)
+            self.assertEqual(p.melody[-1].pitch % 12, k.tonic_pc)
+            self.assertEqual(p.melody[-1].dur, 4.0)
+            self.assertLessEqual(abs(p.melody[-1].pitch - p.melody[-2].pitch), 2)
+            self.assertEqual(p.bass[-1].pitch % 12, k.tonic_pc)
+
+    def test_downbeats_are_chord_tones(self):
+        p = compose("F", "major", 16, 9)
+        for n in p.melody:
+            if n.start % BEATS_PER_BAR == 0:
+                bar = int(n.start // BEATS_PER_BAR)
+                self.assertIn(n.pitch % 12, p.key.chord_pcs(p.chords[bar]))
+
+    def test_harmony_plan_phrase_structure(self):
+        chords = plan_harmony(16, random.Random(0))
+        self.assertEqual(len(chords), 16)
+        self.assertEqual(chords[3], 4)      # half cadence ends phrase 1
+        self.assertEqual(chords[7], 0)      # authentic cadence ends phrase 2
+        self.assertEqual(chords[-2:], [4, 0])
+
+    def test_first_order_markov_also_works(self):
+        p = compose("A", "minor", 16, 5, order=1)
+        self.assertEqual(check_piece(p), [])
+
+    def test_reports(self):
+        p = compose("G", "major", 8, 3)
+        txt = text_report(p)
+        self.assertIn("PASS", txt)
+        page = html_report(p)
+        self.assertTrue(page.startswith("<!DOCTYPE html>"))
+        self.assertIn("<svg", page)
+        self.assertIn('id="piece-data"', page)
+
+
+class CliTests(unittest.TestCase):
+    def test_cli_writes_midi_and_report(self):
+        tmp = tempfile.mkdtemp()
+        try:
+            mid = os.path.join(tmp, "p.mid")
+            rep = os.path.join(tmp, "p.html")
+            rc = cli.main(["--key", "G", "--mode", "major", "--seed", "3",
+                           "--bars", "8", "--out", mid, "--report", rep, "--quiet"])
+            self.assertEqual(rc, 0)
+            with open(mid, "rb") as fh:
+                self.assertEqual(fh.read(4), b"MThd")
+            self.assertTrue(os.path.getsize(rep) > 1000)
+        finally:
+            shutil.rmtree(tmp)
+
+
+if __name__ == "__main__":
+    unittest.main()
