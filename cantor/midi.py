@@ -111,9 +111,41 @@ def midi_bytes(notes_by_channel, tempo_bpm=120, key_signature=(0, 0),
     return header + write_track(events)
 
 
-def piece_to_midi(piece, name=None):
-    """Serialise a :class:`cantor.melody.Piece` (melody ch.1, bass ch.2)."""
+def midi_bytes_type1(tracks, tempo_bpm=120, key_signature=(0, 0),
+                     name="Cantor", tpq=TICKS_PER_QUARTER):
+    """Return a Type-1 (multi-track) Standard MIDI File as ``bytes``.
+
+    Track 0 is a conductor track (name, tempo, time and key signature);
+    ``tracks`` is a list of ``(track_name, channel, program, notes)`` and
+    each becomes its own MTrk with a name, program change and its notes.
+    """
+    conductor = [e for e in track_events({}, tempo_bpm, key_signature, name,
+                                         None, tpq)]
+    chunks = [write_track(conductor)]
+    for tname, ch, prog, notes in tracks:
+        ev = [e for e in track_events({ch: notes}, tempo_bpm, key_signature,
+                                      tname, {ch: prog}, tpq)
+              if not (e[2][0] == 0xFF and e[2][1] in (0x51, 0x58, 0x59))]
+        chunks.append(write_track(ev))
+    header = b"MThd" + struct.pack(">IHHH", 6, 1, len(chunks), tpq)
+    return header + b"".join(chunks)
+
+
+def piece_to_midi(piece, name=None, midi_format=0):
+    """Serialise a :class:`cantor.melody.Piece` (melody ch.1, bass ch.2).
+
+    ``midi_format=1`` writes a Type-1 file with a conductor track and one
+    named track per voice instead of a single Type-0 track.
+    """
     title = name or "Cantor %s seed %d" % (piece.key.name, piece.seed)
+    if midi_format == 1:
+        return midi_bytes_type1(
+            [("Melody", MELODY_CHANNEL, MELODY_PROGRAM, piece.melody),
+             ("Bass", BASS_CHANNEL, BASS_PROGRAM, piece.bass)],
+            tempo_bpm=piece.tempo, key_signature=piece.key.key_signature(),
+            name=title)
+    if midi_format != 0:
+        raise ValueError("MIDI format must be 0 or 1")
     return midi_bytes({MELODY_CHANNEL: piece.melody, BASS_CHANNEL: piece.bass},
                       tempo_bpm=piece.tempo,
                       key_signature=piece.key.key_signature(),
@@ -122,8 +154,8 @@ def piece_to_midi(piece, name=None):
                                 BASS_CHANNEL: BASS_PROGRAM})
 
 
-def write_midi(piece, path, name=None):
-    data = piece_to_midi(piece, name)
+def write_midi(piece, path, name=None, midi_format=0):
+    data = piece_to_midi(piece, name, midi_format)
     with open(path, "wb") as fh:
         fh.write(data)
     return len(data)

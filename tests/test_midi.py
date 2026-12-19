@@ -138,6 +138,36 @@ class MidiFileTests(unittest.TestCase):
                                        if e[1] == "meta" and e[2] == 0x59][0])
         self.assertEqual((sf, mi), (1, 0))  # G major: one sharp
 
+    def test_type1_file_has_conductor_and_voice_tracks(self):
+        piece = compose("Eb", "dorian", 8, 4)
+        smf = parse_smf(piece_to_midi(piece, midi_format=1))
+        self.assertEqual(smf["format"], 1)
+        self.assertEqual(len(smf["tracks"]), 3)
+        conductor, mel_t, bass_t = smf["tracks"]
+        metas = lambda t: [e[2] for e in t if e[1] == "meta"]
+        # Tempo, time and key signature live only in the conductor track.
+        self.assertIn(0x51, metas(conductor))
+        self.assertIn(0x59, metas(conductor))
+        self.assertFalse([e for e in conductor if e[1] in ("on", "off")])
+        for t in (mel_t, bass_t):
+            self.assertNotIn(0x51, metas(t))
+        names = [e[3] for t in (mel_t, bass_t) for e in t
+                 if e[1] == "meta" and e[2] == 0x03]
+        self.assertEqual(names, [b"Melody", b"Bass"])
+        mel = notes_from_events(mel_t, smf["division"])
+        bass = notes_from_events(bass_t, smf["division"])
+        self.assertEqual([(p, st, d) for _, p, st, d in mel],
+                         [(n.pitch, n.start, n.dur) for n in piece.melody])
+        self.assertEqual([(p, st, d) for _, p, st, d in bass],
+                         [(n.pitch, n.start, n.dur) for n in piece.bass])
+        self.assertEqual({e[2] for e in bass_t if e[1] == "on"}, {1})
+        with self.assertRaises(ValueError):
+            piece_to_midi(piece, midi_format=2)
+
+    def test_type0_output_is_unchanged_by_default(self):
+        piece = compose("G", "major", 16, 3)
+        self.assertEqual(piece_to_midi(piece), piece_to_midi(piece, midi_format=0))
+
     def test_write_midi_to_disk(self):
         tmp = tempfile.mkdtemp()
         try:

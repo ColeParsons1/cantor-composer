@@ -46,6 +46,8 @@ def build_parser():
     ap.add_argument("--out", default="piece.mid", help="MIDI output path")
     ap.add_argument("--report", default=None,
                     help="also write an HTML report (piano roll + player)")
+    ap.add_argument("--midi-format", type=int, choices=(0, 1), default=0,
+                    help="0 = single track (default), 1 = conductor + one track per voice")
     ap.add_argument("--musicxml", default=None,
                     help="also write a MusicXML score (.musicxml)")
     ap.add_argument("--quiet", action="store_true", help="only print file names")
@@ -61,10 +63,11 @@ def main(argv=None):
         print("error: %s" % exc, file=sys.stderr)
         return 2
     violations = check_piece(piece)
-    size = write_midi(piece, args.out)
+    size = write_midi(piece, args.out, midi_format=args.midi_format)
     if not args.quiet:
         print(text_report(piece, violations))
-    print("wrote %s (%d bytes, Type-0 MIDI, 480 ticks/quarter)" % (args.out, size))
+    print("wrote %s (%d bytes, Type-%d MIDI, 480 ticks/quarter)"
+          % (args.out, size, args.midi_format))
     if args.musicxml:
         size = write_musicxml(piece, args.musicxml)
         print("wrote %s (%d bytes, MusicXML 3.1, 2 staves)" % (args.musicxml, size))

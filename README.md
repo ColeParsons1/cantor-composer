@@ -102,7 +102,8 @@ attempts on average (max 126, harmonic minor).
 - **MIDI** (`cantor/midi.py`): Type-0 SMF writer with VLQ delta times, track
   name, tempo, 4/4 time signature, key signature, program changes (flute
   melody, acoustic bass), and note on/off pairs, with note-offs ordered before
-  note-ons at the same tick.
+  note-ons at the same tick. `--midi-format 1` writes a Type-1 file instead
+  (conductor track + "Melody" and "Bass" tracks).
 - **MusicXML** (`cantor/musicxml.py`): a two-staff score (melody in treble,
   bass in bass clef) with key signature, 4/4 time and tempo, notes spelled
   exactly as in the text report; opens in MuseScore, Finale or Dorico.
@@ -174,6 +175,14 @@ voice leading: PASS (range, max leap, leap resolution, dissonant outlines, paral
 wrote dm.mid (433 bytes, Type-0 MIDI, 480 ticks/quarter)
 ```
 
+A Type-1 file puts tempo and signatures in a conductor track and each voice
+on its own named track, which DAWs import as separate instrument tracks:
+
+```
+$ python3 -m cantor --key Eb --mode dorian --seed 4 --bars 8 --midi-format 1 --out eb.mid --quiet
+wrote eb.mid (491 bytes, Type-1 MIDI, 480 ticks/quarter)
+```
+
 Options:
 
 | flag | default | meaning |
@@ -186,6 +195,7 @@ Options:
 | `--order` | `2` | Markov order (1 or 2) |
 | `--out` | `piece.mid` | MIDI output path |
 | `--report` | none | also write the HTML report |
+| `--midi-format` | `0` | `1` writes a Type-1 file: conductor track plus a named track per voice |
 | `--musicxml` | none | also write a two-staff MusicXML 3.1 score |
 | `--quiet` | off | print only the file names |
 
@@ -310,7 +320,6 @@ theory machine-checkable and proving the checker over a wider corpus:
 - Secondary dominants and modulation to the dominant or relative key.
 - Learning the Markov model from user-supplied MIDI files.
 - Motif development (sequence, inversion, augmentation) across phrases.
-- Type-1 multi-track MIDI.
 
 ## License
 
