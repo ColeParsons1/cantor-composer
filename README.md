@@ -202,6 +202,19 @@ voice leading: PASS (range, max leap, leap resolution, dissonant outlines, paral
 wrote learned.mid (441 bytes, Type-0 MIDI, 480 ticks/quarter)
 ```
 
+`--json` writes everything as plain data for other tools:
+
+```
+$ python3 -m cantor --key Bb --mode minor --seed 6 --bars 8 --out bbm.mid --json bbm.json --quiet
+wrote bbm.mid (397 bytes, Type-0 MIDI, 480 ticks/quarter)
+wrote bbm.json (5117 bytes, JSON)
+```
+
+The file holds `key` (tonic, mode, signature), one `chords` entry per bar
+(degree, Roman numeral, chord name), `melody` and `bass` notes (start and
+duration in beats, MIDI pitch, spelled name, velocity), and `violations` /
+`passed` from the rule checker.
+
 A Type-1 file puts tempo and signatures in a conductor track and each voice
 on its own named track, which DAWs import as separate instrument tracks:
 
@@ -225,6 +238,7 @@ Options:
 | `--train` | none | MIDI files whose melodies are added to the Markov corpus |
 | `--midi-format` | `0` | `1` writes a Type-1 file: conductor track plus a named track per voice |
 | `--musicxml` | none | also write a two-staff MusicXML 3.1 score |
+| `--json` | none | also write the piece (key, chords, spelled notes, verdict) as JSON |
 | `--quiet` | off | print only the file names |
 
 The exit status is 0 when the piece passes every rule (it always should; the
@@ -333,6 +347,7 @@ cantor/
   midi.py       Type-0 MIDI writer
   musicxml.py   MusicXML score export
   report.py     text + HTML reports
+  export.py     JSON export
   cli.py        command line
   sweep.py      batch key/mode/seed verification sweep
 tests/          unittest suite (includes a MIDI parser)

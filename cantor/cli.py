@@ -6,6 +6,7 @@ import struct
 import sys
 
 from .melody import check_piece, compose
+from .export import write_json
 from .midi import melody_from_midi, write_midi
 from .musicxml import write_musicxml
 from .report import text_report, write_html
@@ -53,6 +54,8 @@ def build_parser():
                     help="0 = single track (default), 1 = conductor + one track per voice")
     ap.add_argument("--musicxml", default=None,
                     help="also write a MusicXML score (.musicxml)")
+    ap.add_argument("--json", default=None,
+                    help="also write the piece (chords, notes, verdict) as JSON")
     ap.add_argument("--quiet", action="store_true", help="only print file names")
     return ap
 
@@ -88,6 +91,9 @@ def main(argv=None):
     if args.musicxml:
         size = write_musicxml(piece, args.musicxml)
         print("wrote %s (%d bytes, MusicXML 3.1, 2 staves)" % (args.musicxml, size))
+    if args.json:
+        size = write_json(piece, args.json, violations)
+        print("wrote %s (%d bytes, JSON)" % (args.json, size))
     if args.report:
         write_html(piece, args.report, os.path.relpath(
             args.out, os.path.dirname(os.path.abspath(args.report)) or "."))
