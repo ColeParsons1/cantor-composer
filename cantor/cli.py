@@ -59,6 +59,8 @@ def build_parser():
     ap.add_argument("--check", default=None, metavar="MIDI",
                     help="check an existing two-voice MIDI file against the "
                          "rules (in --key/--mode) instead of composing")
+    ap.add_argument("--title", default=None,
+                    help="title for the MIDI track name, MusicXML score and HTML report")
     ap.add_argument("--quiet", action="store_true", help="only print file names")
     return ap
 
@@ -118,6 +120,7 @@ def main(argv=None):
     except (ValueError, RuntimeError) as exc:
         print("error: %s" % exc, file=sys.stderr)
         return 2
+    piece.title = args.title
     violations = check_piece(piece)
     size = write_midi(piece, args.out, midi_format=args.midi_format)
     if not args.quiet:

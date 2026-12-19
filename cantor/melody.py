@@ -216,6 +216,7 @@ class Piece(object):
         self.seed = seed
         self.order = order
         self.attempts = attempts
+        self.title = None  # optional user title for exports
 
     @property
     def bars(self):

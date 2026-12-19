@@ -17,6 +17,7 @@ def piece_to_dict(piece, violations=None):
                  "name": k.spell(n.pitch), "velocity": n.velocity} for n in seq]
 
     return {
+        "title": piece.title,
         "key": {"tonic": k.tonic_name, "mode": k.mode, "signature": sf,
                 "minor": bool(mi)},
         "bars": piece.bars,

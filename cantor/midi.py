@@ -61,7 +61,7 @@ def track_events(notes_by_channel, tempo_bpm=120, key_signature=(0, 0),
     before note-ons so repeated pitches retrigger cleanly.
     """
     events = []
-    events.append((0, 0, _meta(0x03, name.encode("ascii", "replace"))))
+    events.append((0, 0, _meta(0x03, name.encode("latin-1", "replace"))))
     if isinstance(tempo_bpm, bool) or not isinstance(tempo_bpm, (int, float)) \
             or not tempo_bpm > 0:
         raise ValueError("tempo must be a positive number of bpm, got %r"
@@ -137,7 +137,7 @@ def piece_to_midi(piece, name=None, midi_format=0):
     ``midi_format=1`` writes a Type-1 file with a conductor track and one
     named track per voice instead of a single Type-0 track.
     """
-    title = name or "Cantor %s seed %d" % (piece.key.name, piece.seed)
+    title = name or piece.title or "Cantor %s seed %d" % (piece.key.name, piece.seed)
     if midi_format == 1:
         return midi_bytes_type1(
             [("Melody", MELODY_CHANNEL, MELODY_PROGRAM, piece.melody),

@@ -191,6 +191,9 @@ def html_report(piece, midi_name="piece.mid", violations=None,
         html.escape(k.chord_name(piece.chords[i])), html.escape(s), cads.get(i, ""))
         for i, s in enumerate(piece.bar_strings()))
     title = "Cantor &mdash; %s, seed %d" % (html.escape(k.name), piece.seed)
+    title_plain = "Cantor - %s, seed %d" % (k.name, piece.seed)
+    if piece.title:
+        title, title_plain = html.escape(piece.title), piece.title
     return """<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -213,7 +216,7 @@ MIDI file: <a href="%(midi)s" style="color:#7fb6ff">%(midi)s</a></p>
 <script type="application/json" id="piece-data">%(data)s</script>
 <script>%(js)s</script>
 </body></html>
-""" % {"title": title, "title_plain": "Cantor - %s, seed %d" % (k.name, piece.seed),
+""" % {"title": title, "title_plain": html.escape(title_plain),
        "css": _CSS, "bars": piece.bars, "tempo": piece.tempo, "order": piece.order,
        "midi": html.escape(midi_name), "svg": svg, "verdict": verdict,
        "rules": rules_rows, "rows": bars,

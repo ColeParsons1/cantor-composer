@@ -61,3 +61,25 @@ class ReportCadenceTests(unittest.TestCase):
         self.assertEqual(cadence_labels(piece)[7], "IAC")
         self.assertEqual(cadence_labels(compose("C", "major", bars=9, seed=1)),
                          {3: "HC", 8: "PAC"})
+
+
+class TitleTests(unittest.TestCase):
+    def test_title_reaches_every_output(self):
+        from cantor.midi import piece_to_midi
+        from cantor.musicxml import piece_to_musicxml
+        from cantor.report import html_report
+        piece = compose("D", "dorian", bars=4, seed=8)
+        piece.title = "Étude <no. 1>"
+        self.assertIn("Étude <no. 1>".encode("latin-1"), piece_to_midi(piece))
+        self.assertIn("<work-title>Étude &lt;no. 1&gt;</work-title>",
+                      piece_to_musicxml(piece))
+        page = html_report(piece)
+        self.assertIn("<title>Étude &lt;no. 1&gt;</title>", page)
+        self.assertIn("<h1>Étude &lt;no. 1&gt;</h1>", page)
+        self.assertEqual(piece_to_dict(piece)["title"], "Étude <no. 1>")
+
+    def test_default_titles_are_unchanged(self):
+        from cantor.midi import piece_to_midi
+        piece = compose("G", "major", bars=4, seed=3)
+        self.assertIn(b"Cantor G major seed 3", piece_to_midi(piece))
+        self.assertIsNone(piece_to_dict(piece)["title"])

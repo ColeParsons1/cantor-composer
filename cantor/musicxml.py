@@ -63,7 +63,7 @@ def piece_to_musicxml(piece):
     key = piece.key
     root = ET.Element("score-partwise", version="3.1")
     work = _sub(root, "work")
-    _sub(work, "work-title", "Cantor: %s, seed %d" % (key.name, piece.seed))
+    _sub(work, "work-title", piece.title or "Cantor: %s, seed %d" % (key.name, piece.seed))
     plist = _sub(root, "part-list")
     voices = [("P1", "Melody", piece.melody, ("G", 2)),
               ("P2", "Bass", piece.bass, ("F", 4))]
