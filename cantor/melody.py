@@ -22,7 +22,8 @@ import random
 
 from .markov import CORPUS, MarkovChain
 from .theory import Key, Note
-from .voicelead import DEFAULT_RULES, check_lines, generate_bass
+from .voicelead import (DEFAULT_RULES, check_lines, check_sustained_crossing,
+                        generate_bass)
 
 ANTECEDENTS = [(0, 3, 1, 4), (0, 5, 3, 4), (0, 4, 5, 4), (0, 3, 0, 4), (0, 1, 4, 4)]
 CONSEQUENTS = [(0, 3, 4, 0), (5, 1, 4, 0), (0, 5, 4, 0), (3, 1, 4, 0)]
@@ -127,8 +128,10 @@ def sounding_at(notes, beat):
 
 def check_piece(piece, rules=DEFAULT_RULES):
     """Run every voice-leading rule on ``piece``; returns a list of violations."""
-    return check_lines(piece.upper_at_bass_onsets(), piece.bass_line(), rules,
-                       upper_full=piece.melody_line())
+    v = check_lines(piece.upper_at_bass_onsets(), piece.bass_line(), rules,
+                    upper_full=piece.melody_line())
+    # Melody notes between bass onsets must stay above the held bass too.
+    return v + check_sustained_crossing(piece.melody, piece.bass)
 
 
 def _make_melody(key, chords, rhythms, chain, rng, rules):

@@ -91,7 +91,7 @@ exhaustive sweep (a batch-sweep harness is roadmap work).
   | `max_leap` | melody leaps at most a major 6th, bass at most an octave |
   | `leap_resolution` | a melodic leap larger than a perfect 4th is followed by a step in the opposite direction |
   | `parallels` | no parallel perfect 5ths or octaves/unisons (compound intervals included) |
-  | `crossing` | the bass never sounds above the melody |
+  | `crossing` | the bass never sounds above the melody, including melody notes that move while a bass note is held |
 - **MIDI** (`cantor/midi.py`): Type-0 SMF writer with VLQ delta times, track
   name, tempo, 4/4 time signature, key signature, program changes (flute
   melody, acoustic bass), and note on/off pairs, with note-offs ordered before

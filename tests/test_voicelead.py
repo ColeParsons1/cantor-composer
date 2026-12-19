@@ -48,6 +48,28 @@ class RuleCheckerTests(unittest.TestCase):
     def test_planted_crossing(self):
         self.assertEqual(rules_of(check_crossing([60, 62], [55, 64])), ["crossing"])
 
+    def test_planted_crossing_between_bass_onsets(self):
+        from cantor.voicelead import check_sustained_crossing
+        bass = [Note(0.0, 2.0, 55, 80), Note(2.0, 2.0, 50, 80)]
+        mel = [Note(0.0, 1.0, 64, 90), Note(1.0, 1.0, 53, 90),   # F3 under held G3
+               Note(2.0, 2.0, 62, 90)]
+        v = check_sustained_crossing(mel, bass)
+        self.assertEqual([(x.rule, x.index) for x in v], [("crossing", 1)])
+        self.assertIn("beat 1", v[0].message)
+        mel[1] = Note(1.0, 1.0, 57, 90)
+        self.assertEqual(check_sustained_crossing(mel, bass), [])
+
+    def test_check_piece_catches_crossing_between_onsets(self):
+        piece = compose("C", "major", bars=4, seed=1)
+        self.assertEqual(check_piece(piece), [])
+        # Drop an off-beat melody note below the bass held under it.
+        for i, n in enumerate(piece.melody):
+            if n.start % 2:
+                held = [b for b in piece.bass if b.start < n.start < b.start + b.dur][0]
+                piece.melody[i] = n._replace(pitch=held.pitch - 1)
+                break
+        self.assertIn("crossing", rules_of(check_piece(piece)))
+
     def test_check_lines_reports_every_planted_rule(self):
         upper = [67, 69, 85, 70]   # P5->P5 parallel, leap to 85 (range + max leap)
         lower = [60, 62, 50, 72]   # crossing at the end

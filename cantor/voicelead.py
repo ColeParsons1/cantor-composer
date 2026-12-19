@@ -92,6 +92,28 @@ def check_crossing(upper, lower):
             for i, (u, l) in enumerate(zip(upper, lower)) if l > u]
 
 
+def check_sustained_crossing(upper_notes, lower_notes):
+    """Crossing between onsets: an upper note that starts while a lower note
+    is still sounding must not be below it.
+
+    Works on note objects (``start``, ``dur``, ``pitch``); notes that start
+    together with a lower note are left to :func:`check_crossing`. The index
+    is the upper note's index.
+    """
+    out = []
+    lower_starts = set(n.start for n in lower_notes)
+    for i, u in enumerate(upper_notes):
+        if u.start in lower_starts:
+            continue
+        for low in lower_notes:
+            if low.start < u.start < low.start + low.dur and low.pitch > u.pitch:
+                out.append(Violation(
+                    "crossing", i, "upper %d at beat %g dips below sustained "
+                    "lower %d" % (u.pitch, u.start, low.pitch)))
+                break
+    return out
+
+
 def check_lines(upper, lower, rules=DEFAULT_RULES, upper_full=None):
     """Check two aligned voices (one pitch per harmonic onset).
 
