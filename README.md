@@ -73,7 +73,8 @@ exhaustive sweep (a batch-sweep harness is roadmap work).
   = harmonic minor, `aeolian`, `dorian`, `phrygian`, `lydian`, `mixolydian`),
   scale-degree <-> MIDI conversion, diatonic triads with Roman numerals and
   chord names, correct letter spelling (C# in D minor, E# in F# major), and
-  MIDI key signatures.
+  MIDI key signatures that follow the tonic's spelling (Gb major = 6 flats,
+  F# major = 6 sharps, C# major = 7 sharps).
 - **Markov chains** (`cantor/markov.py`): first- or second-order, seeded,
   with back-off to shorter contexts and a weight hook so callers can veto or
   reshape candidates. Ships a small corpus (Ode to Joy, Twinkle, Frere Jacques,

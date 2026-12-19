@@ -29,6 +29,11 @@ MODES = {
 _RELATIVE_MAJOR = {"major": 0, "minor": 3, "aeolian": 3, "dorian": 10,
                    "phrygian": 8, "lydian": 7, "mixolydian": 5}
 _MINORISH = {"minor", "aeolian", "dorian", "phrygian"}
+# Letter steps from the tonic to the relative major's tonic (D dorian -> C).
+_RELATIVE_LETTER = {"major": 0, "minor": 2, "aeolian": 2, "dorian": -1,
+                    "phrygian": -2, "lydian": -3, "mixolydian": -4}
+# Sharps (+) / flats (-) of the major key on each natural letter.
+_NATURAL_SF = {"C": 0, "G": 1, "D": 2, "A": 3, "E": 4, "B": 5, "F": -1}
 # Sharps (+) / flats (-) in the key signature of each major key.
 _MAJOR_SF = {0: 0, 7: 1, 2: 2, 9: 3, 4: 4, 11: 5, 6: 6,
              1: -5, 8: -4, 3: -3, 10: -2, 5: -1}
@@ -70,7 +75,8 @@ class Key(object):
         if mode not in MODES:
             raise ValueError("unknown mode %r (choose from %s)"
                              % (mode, ", ".join(sorted(MODES))))
-        self.tonic_name = tonic
+        tonic = tonic.strip()
+        self.tonic_name = tonic[:1].upper() + tonic[1:]
         self.tonic_pc = parse_pitch_class(tonic)
         self.mode = mode
         self.scale = MODES[mode]
@@ -146,6 +152,21 @@ class Key(object):
             self.chord_quality(root), "")
 
     def key_signature(self):
-        """``(sf, mi)`` for a MIDI key-signature meta event."""
+        """``(sf, mi)`` for a MIDI key-signature meta event.
+
+        The count follows the tonic's spelling, so Gb major has six flats and
+        F# major six sharps, C# major seven sharps and Db major five flats.
+        Theoretical keys that would need more than seven (G# major, Fb
+        major) fall back to their enharmonic equivalent's signature.
+        """
+        mi = 1 if self.mode in _MINORISH else 0
         rel = (self.tonic_pc + _RELATIVE_MAJOR[self.mode]) % 12
-        return _MAJOR_SF[rel], 1 if self.mode in _MINORISH else 0
+        letter = LETTERS[(LETTERS.index(self.tonic_name[0])
+                          + _RELATIVE_LETTER[self.mode]) % 7]
+        alter = (rel - PITCH_CLASSES[letter]) % 12
+        if alter > 6:
+            alter -= 12
+        sf = _NATURAL_SF[letter] + 7 * alter
+        if not -7 <= sf <= 7:
+            sf = _MAJOR_SF[rel]
+        return sf, mi
