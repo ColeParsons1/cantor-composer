@@ -38,6 +38,7 @@ CADENCE_RHYTHMS = [(1, 1, 2), (2, 2), (1.5, 0.5, 2), (0.5, 0.5, 1, 2)]
 FINAL_RHYTHM = (4,)
 
 BEATS_PER_BAR = 4
+MOTIF_PROB = 0.85  # chance of restating each motif interval when allowed
 BAR_RETRIES = 12  # tries per bar before an attempt is abandoned
 
 
@@ -172,11 +173,26 @@ def plan_harmony(bars, rng):
     return chords
 
 
+def motif_source(bar, bars):
+    """Bar whose opening motif ``bar`` restates, or None.
+
+    Each consequent phrase that answers an antecedent (bars 4, 12, 20, ...)
+    opens with the antecedent's first-bar rhythm and, where the rules allow,
+    its intervals: a parallel period. The final bar is never a restatement.
+    """
+    if bar % 8 == 4 and bar < bars - 1:
+        return bar - 4
+    return None
+
+
 def plan_rhythm(bars, rng):
     out = []
     for b in range(bars):
+        src = motif_source(b, bars)
         if b == bars - 1:
             out.append(FINAL_RHYTHM)
+        elif src is not None:
+            out.append(out[src])
         elif b % 4 == 3:
             out.append(rng.choice(CADENCE_RHYTHMS))
         else:
@@ -257,7 +273,13 @@ def _make_melody(key, chords, rhythms, chain, rng, rules):
     def fill_bar(bar, root, pattern):
         chord_pcs = set(key.chord_pcs(root))
         pos = 0.0
-        for dur in pattern:
+        motif = None
+        src = motif_source(bar, len(chords))
+        if src is not None and rhythms[src] == pattern:
+            lo_t, hi_t = src * BEATS_PER_BAR, (src + 1) * BEATS_PER_BAR
+            model = [key.midi_to_degree(n.pitch) for n in notes if lo_t <= n.start < hi_t]
+            motif = [None] + [b - a for a, b in zip(model, model[1:])]
+        for j, dur in enumerate(pattern):
             idx = len(degrees)
             is_last = idx == total - 1
             is_penult = idx == total - 2
@@ -324,7 +346,12 @@ def _make_melody(key, chords, rhythms, chain, rng, rules):
                     return w
 
                 step = None
+                if motif and motif[j] is not None and rng.random() < MOTIF_PROB \
+                        and weight(motif[j], 1.0) > 0:
+                    step = motif[j]  # restate the opening motif
                 for k in range(min(chain.order, len(intervals)), -1, -1):
+                    if step is not None:
+                        break
                     hist = intervals[-k:] if k else []
                     step = chain.choose(rng, hist, weight)
                     if step is not None:

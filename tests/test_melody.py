@@ -91,6 +91,25 @@ class CompositionTests(unittest.TestCase):
             self.assertLessEqual(piece.attempts, 3, (mode, bars))
             self.assertEqual(check_piece(piece), [], (mode, bars))
 
+    def test_consequent_restates_the_opening_motif(self):
+        from cantor.melody import motif_source
+        self.assertEqual([b for b in range(16) if motif_source(b, 16) is not None], [4, 12])
+        self.assertIsNone(motif_source(4, 5))     # the final bar never restates
+        rhythm = exact = total = 0
+        for seed in range(12):
+            piece = compose("F", "major", bars=16, seed=seed)
+            for bar in (4, 12):
+                a = [n for n in piece.melody if (bar - 4) * 4 <= n.start < (bar - 3) * 4]
+                b = [n for n in piece.melody if bar * 4 <= n.start < (bar + 1) * 4]
+                total += 1
+                rhythm += [n.dur for n in a] == [n.dur for n in b]
+                da = [piece.key.midi_to_degree(n.pitch) for n in a]
+                db = [piece.key.midi_to_degree(n.pitch) for n in b]
+                exact += ([y - x for x, y in zip(da, da[1:])] ==
+                          [y - x for x, y in zip(db, db[1:])])
+        self.assertEqual(rhythm, total)          # rhythm always restated
+        self.assertGreaterEqual(exact, total // 3)  # intervals, when the rules allow
+
     def test_first_order_markov_also_works(self):
         p = compose("A", "minor", 16, 5, order=1)
         self.assertEqual(check_piece(p), [])

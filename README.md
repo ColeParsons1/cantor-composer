@@ -132,27 +132,27 @@ $ python3 -m cantor --key G --mode major --seed 3 --bars 16 --out piece.mid --re
 Cantor: G major, 16 bars, 96 bpm, seed 3, order-2 Markov (attempt 1)
 progression: I IV I V IV ii V I I IV ii V I vi V I
 chords:      G C G D C Am D G G C Am D G Em D G
-  bar  1  I     G5 C6 C6 B5
-  bar  2  IV    C6 B5 A5
-  bar  3  I     G5 F#5 E5 D5 D5
-  bar  4  V     F#5 E5 D5
-  bar  5  IV    C5 C5 D5
-  bar  6  ii    E5 F#5 G5 G5 E5 E5
-  bar  7  V     D5 D5 C5
-  bar  8  I     D5 E5 D5
-  bar  9  I     B4 B4 C5 D5 C5
-  bar 10  IV    C5 B4 B4 C5 D5
-  bar 11  ii    C5 B4 A4 G4
-  bar 12  V     F#4 E4 D4
-  bar 13  I     D4 D4 E4
-  bar 14  vi    E4 D4 C4 C4 D4
-  bar 15  V     D4 C4 E4 G4 F#4
+  bar  1  I     D5 C5 G5 F#5
+  bar  2  IV    E5 E5 D5
+  bar  3  I     D5 C5 C5 B4 B4
+  bar  4  V     D5 F#5 E5
+  bar  5  IV    C5 G5 F#5 E5
+  bar  6  ii    E5 D5 G5
+  bar  7  V     F#5 E5 D5 D5 C5 B4
+  bar  8  I     G4 G4 G4
+  bar  9  I     G4 F#4 E4 D4 C4
+  bar 10  IV    C4 D4 C4 C4 D4
+  bar 11  ii    E4 F#4 E4 C4 D4
+  bar 12  V     D4 E4
+  bar 13  I     D4 C4 C4 D4 C4
+  bar 14  vi    G4 F#4 E4 D4 C4
+  bar 15  V     D4 E4 F#4
   bar 16  I     G4
-bass:        G3 B3 C4 E3 G3 G3 D3 F#3 C3 C3 A2 C3 D3 F#3 G3 B3 G3 G3 C3 C3 A2 C3 D3 F#3 G3 G3 E3 E3 D3 A2 G2
-notes: 61 melody, 31 bass
+bass:        G3 B3 C4 C4 G3 G3 D3 F#3 C4 C4 A3 C4 D4 F#3 G3 B2 G2 B2 C3 C3 A2 A2 D3 F#3 G3 G3 E3 E3 D3 D3 G3
+notes: 62 melody, 31 bass
 voice leading: PASS (range, max leap, leap resolution, dissonant outlines, parallel 5ths/8ves, hidden 5ths/8ves, crossing, leading tone, augmented 2nds, cadences)
-wrote piece.mid (875 bytes, Type-0 MIDI, 480 ticks/quarter)
-wrote piece.musicxml (19102 bytes, MusicXML 3.1, 2 staves)
+wrote piece.mid (884 bytes, Type-0 MIDI, 480 ticks/quarter)
+wrote piece.musicxml (19325 bytes, MusicXML 3.1, 2 staves)
 wrote piece.html
 ```
 
@@ -167,11 +167,11 @@ chords:      Dm Gm Edim A Bb Edim A Dm
   bar  2  iv    D5 F5 D5
   bar  3  ii°   Bb4 D5 G5 G5
   bar  4  V     A5 G5 F5 E5
-  bar  5  VI    D5 D5 Bb4 D5 Bb4
-  bar  6  ii°   Bb4 A4 Bb4 G4 G4
-  bar  7  V     A4 C#5
-  bar  8  i     D5
-bass:        D4 D4 G3 G3 E3 E3 A3 A3 Bb3 F3 E3 E3 A3 A3 D4
+  bar  5  VI    D5 A4
+  bar  6  ii°   Bb4 D5 Bb4 A4 G4
+  bar  7  V     A4 G4 F4 E4 E4
+  bar  8  i     D4
+bass:        D4 D4 G3 G3 E3 E3 A3 A3 Bb3 F3 E3 G3 A3 C#3 D3
 notes: 26 melody, 15 bass
 voice leading: PASS (range, max leap, leap resolution, dissonant outlines, parallel 5ths/8ves, hidden 5ths/8ves, crossing, leading tone, augmented 2nds, cadences)
 wrote dm.mid (433 bytes, Type-0 MIDI, 480 ticks/quarter)
@@ -183,23 +183,23 @@ top line of the highest track, and converts its intervals to scale steps:
 
 ```
 $ python3 -m cantor --key A --mode minor --seed 2 --bars 8 --train piece.mid dm.mid --out learned.mid
-trained on piece.mid: 61 melody notes
+trained on piece.mid: 62 melody notes
 trained on dm.mid: 26 melody notes
 Cantor: A minor, 8 bars, 96 bpm, seed 2, order-2 Markov (attempt 1)
 progression: i ii° V V iv ii° V i
 chords:      Am Bdim E E Dm Bdim E Am
-  bar  1  i     A4 B4 C5 B4
-  bar  2  ii°   B4 C5
-  bar  3  V     E5 E5 A4 B4 G#4 A4
-  bar  4  V     B4 A4
-  bar  5  iv    F4 E4 F4 C5
-  bar  6  ii°   B4 A4 F4 D4
-  bar  7  V     E4 F4 E4 D4 D4 B4
+  bar  1  i     A5 B5 C6 B5
+  bar  2  ii°   B5 A5
+  bar  3  V     G#5 A5 D5 E5 B5 A5
+  bar  4  V     G#5 A5
+  bar  5  iv    D5 E5 F5 E5
+  bar  6  ii°   D5 D5 C5 B4
+  bar  7  V     G#4 A4 B4 G#4
   bar  8  i     A4
-bass:        A2 A2 B2 F3 E3 G#3 E3 E3 D3 D3 B2 D3 E3 B2 A2
-notes: 29 melody, 15 bass
+bass:        A3 A3 B3 B3 E3 G#3 E3 E3 F3 D3 B2 D3 E3 G#3 A3
+notes: 27 melody, 15 bass
 voice leading: PASS (range, max leap, leap resolution, dissonant outlines, parallel 5ths/8ves, hidden 5ths/8ves, crossing, leading tone, augmented 2nds, cadences)
-wrote learned.mid (459 bytes, Type-0 MIDI, 480 ticks/quarter)
+wrote learned.mid (441 bytes, Type-0 MIDI, 480 ticks/quarter)
 ```
 
 A Type-1 file puts tempo and signatures in a conductor track and each voice
@@ -207,7 +207,7 @@ on its own named track, which DAWs import as separate instrument tracks:
 
 ```
 $ python3 -m cantor --key Eb --mode dorian --seed 4 --bars 8 --midi-format 1 --out eb.mid --quiet
-wrote eb.mid (491 bytes, Type-1 MIDI, 480 ticks/quarter)
+wrote eb.mid (500 bytes, Type-1 MIDI, 480 ticks/quarter)
 ```
 
 Options:
@@ -238,15 +238,15 @@ length in a grid and exits 1 if any piece fails:
 ```
 $ python3 -m cantor.sweep --seeds 0-4 --bars 8,16
 swept 1050 pieces: 15 keys x 7 modes x 5 seeds x bars 8,16
-passed 1050 / 1050 (100.0%) in 4.8 s
-composer attempts: mean 1.02, max 2
-  aeolian    mean 1.04  max 2
-  dorian     mean 1.02  max 2
+passed 1050 / 1050 (100.0%) in 4.5 s
+composer attempts: mean 1.01, max 2
+  aeolian    mean 1.00  max 1
+  dorian     mean 1.00  max 1
   lydian     mean 1.03  max 2
-  major      mean 1.03  max 2
-  minor      mean 1.01  max 2
+  major      mean 1.00  max 1
+  minor      mean 1.00  max 1
   mixolydian mean 1.02  max 2
-  phrygian   mean 1.03  max 2
+  phrygian   mean 1.01  max 2
 ```
 
 `--keys` and `--modes` take comma-separated lists (default: all 15 spelled
@@ -308,7 +308,10 @@ print(check_lines([67, 69], [60, 62]))
    `I IV ii V | I vi V I`. The last two bars are always V-I; a single
    leftover bar (9, 13, ... bars) stretches the final phrase to five bars
    (`... V V I`) instead of overwriting the previous cadence.
-2. `plan_rhythm` assigns a rhythm pattern to each bar.
+2. `plan_rhythm` assigns a rhythm pattern to each bar. Each consequent
+   that answers an antecedent (bars 5, 13, ...) reuses the antecedent's
+   opening rhythm, and the melody restates its intervals (transposed onto
+   the new chord) wherever the rules allow: a parallel period.
 3. The melody walks the Markov chain over scale-step intervals. Each
    candidate note is weighted (chord tones favoured on beat 3, repeats and
    big leaps discouraged) and vetoed if it would break a rule, miss a
@@ -346,7 +349,7 @@ theory machine-checkable and proving the checker over a wider corpus:
 - **Four-part SATB harmonisation** with inner voices and doubling rules —
   the checker extended to four voices with spacing and doubling constraints.
 - Secondary dominants and modulation to the dominant or relative key.
-- Motif development (sequence, inversion, augmentation) across phrases.
+- Further motif development (inversion, augmentation) across phrases.
 
 ## License
 
