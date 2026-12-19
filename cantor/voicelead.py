@@ -10,6 +10,10 @@ Rules (all machine-checkable, see :func:`check_lines`):
 ``parallels``       no parallel perfect 5ths or octaves/unisons: two
                     successive vertical intervals that are both P5 (or both
                     P8/P1) while both voices move in the same direction
+``hidden``          no hidden (direct) 5ths or octaves: both voices move in
+                    the same direction into a perfect 5th or octave from a
+                    different interval while the upper voice leaps (more
+                    than a whole step)
 ``crossing``        the lower voice never sounds above the upper voice
 
 The bass generator chooses one chord tone per harmonic onset with a Viterbi
@@ -77,6 +81,30 @@ def is_parallel_perfect(u0, l0, u1, l1):
     return (i0 == 7 and i1 == 7) or (i0 == 0 and i1 == 0)
 
 
+def is_hidden_perfect(u0, l0, u1, l1):
+    """True if (u0,l0)->(u1,l1) approaches a P5/P8 directly with an upper leap.
+
+    Parallel perfects (same interval before and after) are reported by
+    :func:`is_parallel_perfect` instead.
+    """
+    du, dl = u1 - u0, l1 - l0
+    if du == 0 or dl == 0 or (du > 0) != (dl > 0) or abs(du) <= 2:
+        return False
+    i0, i1 = (u0 - l0) % 12, (u1 - l1) % 12
+    return i1 in (0, 7) and i0 != i1
+
+
+def check_hidden(upper, lower):
+    out = []
+    for i in range(1, min(len(upper), len(lower))):
+        if is_hidden_perfect(upper[i - 1], lower[i - 1], upper[i], lower[i]):
+            kind = "5th" if (upper[i] - lower[i]) % 12 == 7 else "octave"
+            out.append(Violation("hidden", i, "hidden %s into onset %d "
+                                 "(similar motion, upper leaps %+d)"
+                                 % (kind, i, upper[i] - upper[i - 1])))
+    return out
+
+
 def check_parallels(upper, lower):
     out = []
     for i in range(1, min(len(upper), len(lower))):
@@ -129,6 +157,7 @@ def check_lines(upper, lower, rules=DEFAULT_RULES, upper_full=None):
     v += check_max_leap(lower, rules.lower_max_leap, "lower")
     v += check_leap_resolution(full, rules.leap_threshold)
     v += check_parallels(upper, lower)
+    v += check_hidden(upper, lower)
     v += check_crossing(upper, lower)
     return v
 
@@ -181,6 +210,8 @@ def generate_bass(key, onsets, rules=DEFAULT_RULES, final_root=True):
                 if leap > rules.lower_max_leap:
                     continue
                 if is_parallel_perfect(mel_prev, q, mel_cur, p):
+                    continue
+                if is_hidden_perfect(mel_prev, q, mel_cur, p):
                     continue
                 total = qc + c + leap * 0.35 + (2.5 if leap == 0 else 0.0)
                 if choice is None or total < choice[0] or (

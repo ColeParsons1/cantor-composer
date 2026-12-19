@@ -33,6 +33,24 @@ class RuleCheckerTests(unittest.TestCase):
         self.assertEqual(check_parallels([67, 67], [60, 55]), [])   # oblique
         self.assertEqual(check_parallels([67, 69], [60, 65]), [])   # 5th -> 3rd
 
+    def test_planted_hidden_fifths_and_octaves(self):
+        from cantor.voicelead import check_hidden, is_hidden_perfect
+        # E4/C3 (3rd) -> D5/G3 (5th): both rise, upper leaps a 7th.
+        v = check_hidden([64, 74], [48, 55])
+        self.assertEqual(rules_of(v), ["hidden"])
+        self.assertIn("5th", v[0].message)
+        # A4/C3 -> C5/C4... rises into an octave with an upper leap of a 3rd.
+        self.assertTrue(is_hidden_perfect(69, 53, 72, 60))
+        self.assertEqual(rules_of(check_hidden([69, 72], [53, 60])), ["hidden"])
+
+    def test_hidden_needs_similar_motion_and_upper_leap(self):
+        from cantor.voicelead import check_hidden
+        self.assertEqual(check_hidden([71, 72], [53, 60]), [])   # upper steps
+        self.assertEqual(check_hidden([76, 72], [53, 60]), [])   # contrary
+        self.assertEqual(check_hidden([69, 72], [60, 60]), [])   # oblique
+        self.assertEqual(check_hidden([67, 74], [60, 67]), [])   # parallel, not hidden
+        self.assertEqual(check_hidden([64, 69], [48, 53]), [])   # into a 3rd
+
     def test_planted_unresolved_leap(self):
         self.assertEqual(rules_of(check_leap_resolution([60, 69, 71])), ["leap_resolution"])
         self.assertEqual(rules_of(check_leap_resolution([60, 69, 69])), ["leap_resolution"])

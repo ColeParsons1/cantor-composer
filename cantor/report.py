@@ -32,7 +32,7 @@ def text_report(piece, violations=None):
             lines.append("  [%s] %s" % (v.rule, v.message))
     else:
         lines.append("voice leading: PASS (range, max leap, leap resolution, "
-                     "parallel 5ths/8ves, crossing)")
+                     "parallel 5ths/8ves, hidden 5ths/8ves, crossing)")
     return "\n".join(lines)
 
 
@@ -152,7 +152,8 @@ def html_report(piece, midi_name="piece.mid", violations=None,
         ("max_leap", "melody leaps &le; major 6th, bass leaps &le; octave"),
         ("leap_resolution", "melodic leap &gt; perfect 4th resolves by contrary step"),
         ("parallels", "no parallel perfect 5ths or octaves between melody and bass"),
-        ("crossing", "bass never above the melody"),
+        ("hidden", "no hidden 5ths/octaves: similar motion into a perfect interval with a melodic leap"),
+        ("crossing", "bass never above the melody, even under a held bass note"),
     ])
     bars = "".join("<tr><td>%d</td><td>%s</td><td>%s</td><td>%s</td></tr>" % (
         i + 1, html.escape(k.roman(piece.chords[i])),
