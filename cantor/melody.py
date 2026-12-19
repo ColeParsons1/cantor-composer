@@ -22,7 +22,7 @@ import random
 
 from .markov import CORPUS, MarkovChain
 from .theory import Key, Note
-from .voicelead import (DEFAULT_RULES, check_leading_tone, check_lines,
+from .voicelead import (DEFAULT_RULES, Violation, check_leading_tone, check_lines,
                         check_sustained_crossing, outlines_dissonance,
                         generate_bass)
 
@@ -47,8 +47,81 @@ def interval_chain(order=2):
     return chain
 
 
+def phrase_ends(bars):
+    """``[(last_bar_index, kind), ...]`` for the phrases of a ``bars``-bar piece.
+
+    Phrases are 4 bars; ``kind`` alternates antecedent / consequent and the
+    final phrase is always a consequent. A final phrase of 2-3 bars keeps
+    its cadential tail; a lone final bar is folded into the previous phrase
+    (which becomes a 5-bar consequent) because one bar cannot hold V-I.
+    """
+    if bars < 1:
+        return []
+    n = (bars + 3) // 4
+    if bars % 4 == 1 and bars > 1:
+        n -= 1
+    out = []
+    for ph in range(n):
+        last = ph == n - 1
+        kind = "consequent" if (last or ph % 2 == 1) else "antecedent"
+        out.append((bars - 1 if last else 4 * ph + 3, kind))
+    return out
+
+
+def cadence_bars(bars):
+    """Bar indices whose chord must be in root position: the V that ends
+    each antecedent (half cadence), and the V-I that ends each consequent
+    (authentic cadence)."""
+    out = set()
+    for end, kind in phrase_ends(bars):
+        if kind == "antecedent":
+            out.add(end)
+        else:
+            out.update(b for b in (end - 1, end) if b >= 0)
+    return out
+
+
+def check_cadences(piece):
+    """Verify every phrase ending forms the cadence the plan intends.
+
+    Half cadence: an antecedent's last bar is V with the root in the bass.
+    Authentic cadence: a consequent ends V-I, both chords in root position on
+    their downbeats, and the final phrase's melody ends on the tonic.
+    """
+    key, chords = piece.key, piece.chords
+    v = []
+    downbeat_bass = {}
+    for n in piece.bass:
+        if n.start % BEATS_PER_BAR == 0:
+            downbeat_bass[int(n.start // BEATS_PER_BAR)] = n.pitch
+    for end, kind in phrase_ends(piece.bars):
+        if kind == "antecedent":
+            want = [(end, 4)]
+        elif end >= 1:
+            want = [(end - 1, 4), (end, 0)]
+        else:
+            want = [(end, 0)]
+        for bar, root in want:
+            label = "half" if kind == "antecedent" else "authentic"
+            if chords[bar] != root:
+                v.append(Violation("cadence", bar, "%s cadence: bar %d is %s, "
+                                   "expected %s" % (label, bar + 1, key.roman(chords[bar]),
+                                                    key.roman(root))))
+            elif downbeat_bass.get(bar, -1) % 12 != key.chord_pcs(root)[0]:
+                v.append(Violation("cadence", bar, "%s cadence: %s in bar %d is "
+                                   "not in root position" % (label, key.roman(root), bar + 1)))
+    if piece.melody and piece.melody[-1].pitch % 12 != key.tonic_pc:
+        v.append(Violation("cadence", piece.bars - 1, "melody does not end on the tonic"))
+    return v
+
+
 def plan_harmony(bars, rng):
     """Return one chord root (scale degree 0-6) per bar."""
+    if bars % 4 == 1 and bars > 1:
+        # A lone final bar would overwrite the previous phrase's tonic with
+        # V; instead stretch that phrase's dominant over two bars (V V I).
+        chords = plan_harmony(bars - 1, rng)
+        return chords[:-1] + [4, 0]
     chords = []
     n_phrases = (bars + 3) // 4
     for ph in range(n_phrases):
@@ -133,7 +206,8 @@ def check_piece(piece, rules=DEFAULT_RULES):
                     upper_full=piece.melody_line())
     # Melody notes between bass onsets must stay above the held bass too.
     v += check_sustained_crossing(piece.melody, piece.bass)
-    return v + check_leading_tone(piece.melody_line(), piece.key.leading_tone_pc)
+    v += check_leading_tone(piece.melody_line(), piece.key.leading_tone_pc)
+    return v + check_cadences(piece)
 
 
 def _make_melody(key, chords, rhythms, chain, rng, rules):
@@ -254,13 +328,17 @@ def compose(tonic="C", mode="major", bars=16, seed=0, order=2, tempo=96,
             continue
         onsets = []
         times = []
+        must_root = set()
+        cad = cadence_bars(bars)
         for bar, root in enumerate(chords):
             beats = (0,) if bar == bars - 1 else (0, 2)
             for b in beats:
                 t = bar * BEATS_PER_BAR + b
+                if b == 0 and bar in cad:
+                    must_root.add(len(onsets))
                 onsets.append((root, sounding_at(melody, t), b == 0))
                 times.append(t)
-        line = generate_bass(key, onsets, rules)
+        line = generate_bass(key, onsets, rules, force_root=must_root)
         if line is None:
             continue
         bass = []

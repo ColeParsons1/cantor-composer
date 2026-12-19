@@ -37,8 +37,8 @@ non-zero if anything fails. The checker is exercised from both sides:
   spliced into an otherwise-passing real piece (no false negatives).
 
 The rules checked today: `range`, `max_leap`, `leap_resolution`,
-`outline`, `parallels`, `hidden`, `crossing`, `leading_tone` (see the table under
-Features).
+`outline`, `parallels`, `hidden`, `crossing`, `leading_tone`, `cadence` (see the
+table under Features).
 
 **How it is scored** — run the test suite:
 
@@ -95,6 +95,7 @@ exhaustive sweep (a batch-sweep harness is roadmap work).
   | `parallels` | no parallel perfect 5ths or octaves/unisons (compound intervals included) |
   | `hidden` | no hidden (direct) 5ths or octaves: both voices move the same way into a perfect 5th/octave while the melody leaps more than a whole step |
   | `crossing` | the bass never sounds above the melody, including melody notes that move while a bass note is held |
+  | `cadence` | every phrase ends on its planned cadence: antecedents on V (half cadence), consequents V-I (authentic cadence), both chords in root position on their downbeats, and the melody ends on the tonic |
   | `leading_tone` | in modes with a leading tone (major, harmonic minor, lydian) a melodic leading tone rises a semitone to the tonic, unless the line continues down by step |
 - **MIDI** (`cantor/midi.py`): Type-0 SMF writer with VLQ delta times, track
   name, tempo, 4/4 time signature, key signature, program changes (flute
@@ -140,7 +141,7 @@ chords:      G C G D C Am D G G C Am D G Em D G
   bar 16  I     G4
 bass:        G3 B3 C4 E3 G3 G3 D3 F#3 C3 C3 A2 C3 D3 F#3 G3 B3 G3 G3 C3 C3 A2 C3 D3 F#3 G3 G3 E3 E3 D3 A2 G2
 notes: 61 melody, 31 bass
-voice leading: PASS (range, max leap, leap resolution, dissonant outlines, parallel 5ths/8ves, hidden 5ths/8ves, crossing, leading tone)
+voice leading: PASS (range, max leap, leap resolution, dissonant outlines, parallel 5ths/8ves, hidden 5ths/8ves, crossing, leading tone, cadences)
 wrote piece.mid (875 bytes, Type-0 MIDI, 480 ticks/quarter)
 wrote piece.html
 ```
@@ -162,7 +163,7 @@ chords:      Dm Gm Edim A Bb Edim A Dm
   bar  8  i     D5
 bass:        D4 D4 G3 G3 E3 E3 A3 A3 Bb3 F3 E3 E3 A3 A3 D4
 notes: 26 melody, 15 bass
-voice leading: PASS (range, max leap, leap resolution, dissonant outlines, parallel 5ths/8ves, hidden 5ths/8ves, crossing, leading tone)
+voice leading: PASS (range, max leap, leap resolution, dissonant outlines, parallel 5ths/8ves, hidden 5ths/8ves, crossing, leading tone, cadences)
 wrote dm.mid (433 bytes, Type-0 MIDI, 480 ticks/quarter)
 ```
 
@@ -235,7 +236,9 @@ print(check_lines([67, 69], [60, 62]))
 ## How a piece is made
 
 1. `plan_harmony` picks one chord per bar from phrase tables, for example
-   `I IV ii V | I vi V I`. The last two bars are always V-I.
+   `I IV ii V | I vi V I`. The last two bars are always V-I; a single
+   leftover bar (9, 13, ... bars) stretches the final phrase to five bars
+   (`... V V I`) instead of overwriting the previous cadence.
 2. `plan_rhythm` assigns a rhythm pattern to each bar.
 3. The melody walks the Markov chain over scale-step intervals. Each
    candidate note is weighted (chord tones favoured on beat 3, repeats and
@@ -273,8 +276,6 @@ theory machine-checkable and proving the checker over a wider corpus:
   is measured exhaustively rather than sampled.
 - **Four-part SATB harmonisation** with inner voices and doubling rules —
   the checker extended to four voices with spacing and doubling constraints.
-- **Cadence verification**: checking that phrase endings actually form the
-  intended half/authentic cadences, not just the notes in between.
 - Secondary dominants and modulation to the dominant or relative key.
 - Learning the Markov model from user-supplied MIDI files.
 - Motif development (sequence, inversion, augmentation) across phrases.

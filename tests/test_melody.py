@@ -58,6 +58,28 @@ class CompositionTests(unittest.TestCase):
         self.assertEqual(chords[7], 0)      # authentic cadence ends phrase 2
         self.assertEqual(chords[-2:], [4, 0])
 
+    def test_every_phrase_keeps_its_cadence_for_any_length(self):
+        # Regression: with bars % 4 == 1 the final V overwrote the previous
+        # consequent's tonic, e.g. 9 bars gave "IV ii V V | I".
+        import random
+        from cantor.melody import phrase_ends, plan_harmony
+        for bars in range(1, 41):
+            for seed in range(10):
+                ch = plan_harmony(bars, random.Random(seed))
+                self.assertEqual(len(ch), bars)
+                for end, kind in phrase_ends(bars):
+                    if kind == "antecedent":
+                        self.assertEqual(ch[end], 4, (bars, seed, ch))
+                    elif end >= 1:
+                        self.assertEqual(ch[end - 1:end + 1], [4, 0], (bars, seed, ch))
+
+    def test_phrase_ends(self):
+        from cantor.melody import phrase_ends
+        self.assertEqual(phrase_ends(8), [(3, "antecedent"), (7, "consequent")])
+        self.assertEqual(phrase_ends(9), [(3, "antecedent"), (8, "consequent")])
+        self.assertEqual(phrase_ends(6), [(3, "antecedent"), (5, "consequent")])
+        self.assertEqual(phrase_ends(1), [(0, "consequent")])
+
     def test_first_order_markov_also_works(self):
         p = compose("A", "minor", 16, 5, order=1)
         self.assertEqual(check_piece(p), [])

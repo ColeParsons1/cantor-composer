@@ -220,12 +220,14 @@ def bass_candidates(key, root, rules=DEFAULT_RULES):
     return [(p, role_cost[p % 12]) for p in range(lo, hi + 1) if p % 12 in role_cost]
 
 
-def generate_bass(key, onsets, rules=DEFAULT_RULES, final_root=True):
+def generate_bass(key, onsets, rules=DEFAULT_RULES, final_root=True,
+                  force_root=()):
     """Pick a bass pitch for each onset.
 
     ``onsets`` is a list of ``(chord_root_degree, melody_pitch, strong)``.
-    Strong onsets (downbeats) pay extra for non-root tones. Returns a list of
-    pitches or ``None`` if every line breaks a rule.
+    Strong onsets (downbeats) pay extra for non-root tones; onsets whose
+    index is in ``force_root`` (cadential chords) must use the root. Returns
+    a list of pitches or ``None`` if every line breaks a rule.
     """
     if not onsets:
         return []
@@ -240,6 +242,8 @@ def generate_bass(key, onsets, rules=DEFAULT_RULES, final_root=True):
             if strong:
                 cost *= 2.0
             if idx == len(onsets) - 1 and final_root and cost > 0:
+                continue
+            if idx in force_root and cost > 0:
                 continue
             # Prefer a bass that sits roughly an octave-and-a-bit below.
             cost += abs((mel - p) - 19) * 0.05

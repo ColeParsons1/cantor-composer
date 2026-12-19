@@ -91,6 +91,33 @@ class RuleCheckerTests(unittest.TestCase):
         v = check_outline([67, 60, 64, 70])
         self.assertEqual([x.index for x in v], [3])
 
+    def test_cadences_verified_on_composed_pieces(self):
+        from cantor.melody import check_cadences
+        for bars in (4, 5, 8, 9, 12):
+            piece = compose("F", "major", bars=bars, seed=bars)
+            self.assertEqual(check_cadences(piece), [], bars)
+
+    def test_planted_cadence_violations(self):
+        from cantor.melody import check_cadences
+        piece = compose("C", "major", bars=8, seed=4)
+        # 1. Antecedent ending on I instead of V.
+        broken = compose("C", "major", bars=8, seed=4)
+        broken.chords[3] = 0
+        self.assertEqual([(v.rule, v.index) for v in check_cadences(broken)],
+                         [("cadence", 3)])
+        # 2. Final V inverted: put its third in the bass on the downbeat.
+        inv = compose("C", "major", bars=8, seed=4)
+        i = [k for k, n in enumerate(inv.bass) if n.start == 6 * 4][0]
+        inv.bass[i] = inv.bass[i]._replace(pitch=47)   # B2 under G major
+        msgs = [v.message for v in check_cadences(inv)]
+        self.assertTrue(any("root position" in m for m in msgs), msgs)
+        # 3. Melody not ending on the tonic.
+        end = compose("C", "major", bars=8, seed=4)
+        end.melody[-1] = end.melody[-1]._replace(pitch=64)
+        self.assertIn("melody does not end on the tonic",
+                      [v.message for v in check_cadences(end)])
+        self.assertEqual(check_cadences(piece), [])
+
     def test_planted_unresolved_leap(self):
         self.assertEqual(rules_of(check_leap_resolution([60, 69, 71])), ["leap_resolution"])
         self.assertEqual(rules_of(check_leap_resolution([60, 69, 69])), ["leap_resolution"])
