@@ -242,6 +242,22 @@ class Piece(object):
         return [" ".join(b) for b in bars]
 
 
+def melody_at_or_before(notes, beat):
+    """Pitch sounding at ``beat``; across a rest, the last note before it
+    (or the first note if the melody has not started yet)."""
+    best = None
+    for n in notes:
+        if n.start <= beat < n.start + n.dur:
+            return n.pitch
+        if n.start <= beat and (best is None or n.start >= best.start):
+            best = n
+    if best is None:
+        if not notes:
+            raise ValueError("empty melody")
+        best = min(notes, key=lambda n: n.start)
+    return best.pitch
+
+
 def sounding_at(notes, beat):
     for n in notes:
         if n.start <= beat < n.start + n.dur:
@@ -249,15 +265,22 @@ def sounding_at(notes, beat):
     raise ValueError("no note sounding at beat %s" % beat)
 
 
+def check_voices(key, melody, bass, rules=DEFAULT_RULES):
+    """Every rule that needs only the two voices and the key (no harmony
+    plan): the two-voice rules at bass onsets, crossing under held notes,
+    leading-tone resolution and augmented 2nds."""
+    upper = [melody_at_or_before(melody, n.start) for n in bass]
+    line = [n.pitch for n in melody]
+    v = check_lines(upper, [n.pitch for n in bass], rules, upper_full=line)
+    # Melody notes between bass onsets must stay above the held bass too.
+    v += check_sustained_crossing(melody, bass)
+    v += check_leading_tone(line, key.leading_tone_pc)
+    return v + check_augmented_seconds(line, key.midi_to_degree)
+
+
 def check_piece(piece, rules=DEFAULT_RULES):
     """Run every voice-leading rule on ``piece``; returns a list of violations."""
-    v = check_lines(piece.upper_at_bass_onsets(), piece.bass_line(), rules,
-                    upper_full=piece.melody_line())
-    # Melody notes between bass onsets must stay above the held bass too.
-    v += check_sustained_crossing(piece.melody, piece.bass)
-    v += check_leading_tone(piece.melody_line(), piece.key.leading_tone_pc)
-    v += check_augmented_seconds(piece.melody_line(), piece.key.midi_to_degree)
-    return v + check_cadences(piece)
+    return check_voices(piece.key, piece.melody, piece.bass, rules) + check_cadences(piece)
 
 
 def _make_melody(key, chords, rhythms, chain, rng, rules):

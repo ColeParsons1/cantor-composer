@@ -202,6 +202,24 @@ voice leading: PASS (range, max leap, leap resolution, dissonant outlines, paral
 wrote learned.mid (441 bytes, Type-0 MIDI, 480 ticks/quarter)
 ```
 
+### Checking your own counterpoint
+
+`--check FILE.mid` runs the checker on an existing MIDI file instead of
+composing: the highest-sounding track/channel is the melody, the lowest the
+bass, and the key-aware rules use `--key`/`--mode`. Rests are allowed. Here
+`bad.mid` is a four-note exercise with a planted parallel fifth (exit
+status 1):
+
+```
+$ python3 -m cantor --check bad.mid --key C
+checked bad.mid as C major: 4 melody notes, 4 bass notes
+voice leading: 1 violation(s)
+  [parallels] parallel 5ths into onset 1
+```
+
+The cadence rule needs Cantor's own phrase plan, so it is not applied to
+outside files.
+
 `--json` writes everything as plain data for other tools:
 
 ```
@@ -239,6 +257,7 @@ Options:
 | `--midi-format` | `0` | `1` writes a Type-1 file: conductor track plus a named track per voice |
 | `--musicxml` | none | also write a two-staff MusicXML 3.1 score |
 | `--json` | none | also write the piece (key, chords, spelled notes, verdict) as JSON |
+| `--check` | none | check an existing two-voice MIDI file (in `--key`/`--mode`) instead of composing |
 | `--quiet` | off | print only the file names |
 
 The exit status is 0 when the piece passes every rule (it always should; the

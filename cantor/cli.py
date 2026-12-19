@@ -5,12 +5,12 @@ import os
 import struct
 import sys
 
-from .melody import check_piece, compose
+from .melody import check_piece, check_voices, compose
 from .export import write_json
-from .midi import melody_from_midi, write_midi
+from .midi import melody_from_midi, read_midi, write_midi
 from .musicxml import write_musicxml
 from .report import text_report, write_html
-from .theory import MODES
+from .theory import MODES, Key, Note
 
 
 MIN_TEMPO, MAX_TEMPO = 20, 400
@@ -56,12 +56,48 @@ def build_parser():
                     help="also write a MusicXML score (.musicxml)")
     ap.add_argument("--json", default=None,
                     help="also write the piece (chords, notes, verdict) as JSON")
+    ap.add_argument("--check", default=None, metavar="MIDI",
+                    help="check an existing two-voice MIDI file against the "
+                         "rules (in --key/--mode) instead of composing")
     ap.add_argument("--quiet", action="store_true", help="only print file names")
     return ap
 
 
+def cmd_check(args):
+    """Check the top and bottom voices of an existing MIDI file."""
+    try:
+        with open(args.check, "rb") as fh:
+            _, raw = read_midi(fh.read())
+        key = Key(args.key, args.mode)
+    except (OSError, ValueError, IndexError, struct.error) as exc:
+        print("error: cannot check %s: %s" % (args.check, exc), file=sys.stderr)
+        return 2
+    groups = {}
+    for track, ch, pitch, start, dur, vel in raw:
+        groups.setdefault((track, ch), []).append(Note(start, dur, pitch, vel))
+    if len(groups) < 2:
+        print("error: %s needs two voices (tracks or channels), found %d"
+              % (args.check, len(groups)), file=sys.stderr)
+        return 2
+    mean = lambda g: sum(n.pitch for n in g) / float(len(g))
+    ordered = sorted(groups.values(), key=mean)
+    bass, melody = ordered[0], ordered[-1]
+    violations = check_voices(key, melody, bass)
+    print("checked %s as %s: %d melody notes, %d bass notes"
+          % (args.check, key.name, len(melody), len(bass)))
+    if violations:
+        print("voice leading: %d violation(s)" % len(violations))
+        for v in violations:
+            print("  [%s] %s" % (v.rule, v.message))
+        return 1
+    print("voice leading: PASS")
+    return 0
+
+
 def main(argv=None):
     args = build_parser().parse_args(argv)
+    if args.check:
+        return cmd_check(args)
     training = []
     for path in args.train:
         try:

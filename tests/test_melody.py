@@ -110,6 +110,15 @@ class CompositionTests(unittest.TestCase):
         self.assertEqual(rhythm, total)          # rhythm always restated
         self.assertGreaterEqual(exact, total // 3)  # intervals, when the rules allow
 
+    def test_melody_at_or_before_handles_rests(self):
+        from cantor.melody import melody_at_or_before
+        from cantor.theory import Note
+        notes = [Note(1.0, 1.0, 60, 90), Note(3.0, 1.0, 64, 90)]
+        self.assertEqual(melody_at_or_before(notes, 1.5), 60)
+        self.assertEqual(melody_at_or_before(notes, 2.5), 60)   # across a rest
+        self.assertEqual(melody_at_or_before(notes, 0.0), 60)   # before the start
+        self.assertEqual(melody_at_or_before(notes, 3.0), 64)
+
     def test_first_order_markov_also_works(self):
         p = compose("A", "minor", 16, 5, order=1)
         self.assertEqual(check_piece(p), [])
