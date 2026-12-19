@@ -15,6 +15,9 @@ Rules (all machine-checkable, see :func:`check_lines`):
                     different interval while the upper voice leaps (more
                     than a whole step)
 ``crossing``        the lower voice never sounds above the upper voice
+``leading_tone``    (key-aware, see :func:`check_leading_tone`) a melodic
+                    leading tone rises to the tonic, unless the line keeps
+                    descending by step
 
 The bass generator chooses one chord tone per harmonic onset with a Viterbi
 search, so the result is the smoothest line that satisfies every rule against
@@ -139,6 +142,26 @@ def check_sustained_crossing(upper_notes, lower_notes):
                     "crossing", i, "upper %d at beat %g dips below sustained "
                     "lower %d" % (u.pitch, u.start, low.pitch)))
                 break
+    return out
+
+
+def check_leading_tone(line, leading_pc):
+    """The leading tone (pitch class ``leading_pc``) must resolve up a
+    semitone to the tonic, or continue down by step as part of a descending
+    line. ``leading_pc=None`` (modes without a leading tone) disables it.
+    """
+    if leading_pc is None:
+        return []
+    out = []
+    for i in range(len(line) - 1):
+        if line[i] % 12 != leading_pc:
+            continue
+        nxt = line[i + 1] - line[i]
+        if nxt == 1 or -2 <= nxt <= -1:
+            continue
+        out.append(Violation("leading_tone", i + 1,
+                             "leading tone %d moves %+d instead of rising to "
+                             "the tonic" % (line[i], nxt)))
     return out
 
 

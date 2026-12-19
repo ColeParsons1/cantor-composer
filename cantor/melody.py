@@ -22,7 +22,8 @@ import random
 
 from .markov import CORPUS, MarkovChain
 from .theory import Key, Note
-from .voicelead import (DEFAULT_RULES, check_lines, check_sustained_crossing,
+from .voicelead import (DEFAULT_RULES, check_leading_tone, check_lines,
+                        check_sustained_crossing,
                         generate_bass)
 
 ANTECEDENTS = [(0, 3, 1, 4), (0, 5, 3, 4), (0, 4, 5, 4), (0, 3, 0, 4), (0, 1, 4, 4)]
@@ -131,13 +132,15 @@ def check_piece(piece, rules=DEFAULT_RULES):
     v = check_lines(piece.upper_at_bass_onsets(), piece.bass_line(), rules,
                     upper_full=piece.melody_line())
     # Melody notes between bass onsets must stay above the held bass too.
-    return v + check_sustained_crossing(piece.melody, piece.bass)
+    v += check_sustained_crossing(piece.melody, piece.bass)
+    return v + check_leading_tone(piece.melody_line(), piece.key.leading_tone_pc)
 
 
 def _make_melody(key, chords, rhythms, chain, rng, rules):
     lo, hi = rules.upper_range
     thr = rules.leap_threshold
     tonics = [d for d in range(-14, 22, 7) if lo <= key.degree_to_midi(d) <= hi]
+    lt_pc = key.leading_tone_pc
     notes = []
     degrees = []
     intervals = []
@@ -162,6 +165,8 @@ def _make_melody(key, chords, rhythms, chain, rng, rules):
                 if degrees:
                     prev_p = key.degree_to_midi(degrees[-1])
                     leap = p - prev_p
+                    if prev_p % 12 == lt_pc and not (leap == 1 or -2 <= leap <= -1):
+                        return False
                     if abs(leap) > rules.upper_max_leap:
                         return False
                     if len(degrees) >= 2:

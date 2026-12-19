@@ -37,7 +37,8 @@ non-zero if anything fails. The checker is exercised from both sides:
   spliced into an otherwise-passing real piece (no false negatives).
 
 The rules checked today: `range`, `max_leap`, `leap_resolution`,
-`parallels`, `hidden`, `crossing` (see the table under Features).
+`parallels`, `hidden`, `crossing`, `leading_tone` (see the table under
+Features).
 
 **How it is scored** — run the test suite:
 
@@ -93,6 +94,7 @@ exhaustive sweep (a batch-sweep harness is roadmap work).
   | `parallels` | no parallel perfect 5ths or octaves/unisons (compound intervals included) |
   | `hidden` | no hidden (direct) 5ths or octaves: both voices move the same way into a perfect 5th/octave while the melody leaps more than a whole step |
   | `crossing` | the bass never sounds above the melody, including melody notes that move while a bass note is held |
+  | `leading_tone` | in modes with a leading tone (major, harmonic minor, lydian) a melodic leading tone rises a semitone to the tonic, unless the line continues down by step |
 - **MIDI** (`cantor/midi.py`): Type-0 SMF writer with VLQ delta times, track
   name, tempo, 4/4 time signature, key signature, program changes (flute
   melody, acoustic bass), and note on/off pairs, with note-offs ordered before
@@ -122,22 +124,22 @@ chords:      G C G D C Am D G G C Am D G Em D G
   bar  1  I     G5 C6 C6 B5
   bar  2  IV    C6 B5 A5
   bar  3  I     G5 F#5 E5 D5 D5
-  bar  4  V     F#5 A5 A5
-  bar  5  IV    G5 B5 B5
+  bar  4  V     F#5 E5 D5
+  bar  5  IV    C5 C5 D5
   bar  6  ii    E5 F#5 G5 G5 E5 E5
   bar  7  V     D5 D5 C5
   bar  8  I     D5 E5 D5
   bar  9  I     B4 B4 C5 D5 C5
   bar 10  IV    C5 B4 B4 C5 D5
   bar 11  ii    C5 B4 A4 G4
-  bar 12  V     F#4 D4 C4
-  bar 13  I     D4 E4 F#4
+  bar 12  V     F#4 E4 D4
+  bar 13  I     D4 D4 E4
   bar 14  vi    E4 D4 C4 C4 D4
   bar 15  V     D4 C4 E4 G4 F#4
   bar 16  I     G4
-bass:        G3 B3 C4 E3 G3 B3 D4 A3 C4 G3 A3 C4 D4 F#3 G3 B3 G3 G3 C3 C3 A2 C3 D3 F#3 G3 G3 E3 E3 D3 A2 G2
+bass:        G3 B3 C4 E3 G3 G3 D3 F#3 C3 C3 A2 C3 D3 F#3 G3 B3 G3 G3 C3 C3 A2 C3 D3 F#3 G3 G3 E3 E3 D3 A2 G2
 notes: 61 melody, 31 bass
-voice leading: PASS (range, max leap, leap resolution, parallel 5ths/8ves, hidden 5ths/8ves, crossing)
+voice leading: PASS (range, max leap, leap resolution, parallel 5ths/8ves, hidden 5ths/8ves, crossing, leading tone)
 wrote piece.mid (875 bytes, Type-0 MIDI, 480 ticks/quarter)
 wrote piece.html
 ```
@@ -159,7 +161,7 @@ chords:      Dm Gm Edim A Bb Edim A Dm
   bar  8  i     D5
 bass:        D4 D4 G3 G3 E3 E3 A3 A3 Bb3 F3 E3 E3 A3 A3 D4
 notes: 26 melody, 15 bass
-voice leading: PASS (range, max leap, leap resolution, parallel 5ths/8ves, hidden 5ths/8ves, crossing)
+voice leading: PASS (range, max leap, leap resolution, parallel 5ths/8ves, hidden 5ths/8ves, crossing, leading tone)
 wrote dm.mid (433 bytes, Type-0 MIDI, 480 ticks/quarter)
 ```
 
@@ -265,8 +267,8 @@ piece.html      sample report for piece.mid
 Most of the remaining work is on the hard problem — making more of music
 theory machine-checkable and proving the checker over a wider corpus:
 
-- **More checkable rules**: consecutive leaps outlining dissonant intervals, tendency-tone resolution
-  (leading tone to tonic), each landed with its own planted-violation tests.
+- **More checkable rules**: consecutive leaps outlining dissonant
+  intervals, each landed with its own planted-violation tests.
 - **Batch verification sweep**: a harness that composes and checks pieces
   across every key/mode/seed in a grid, so "every generated piece passes"
   is measured exhaustively rather than sampled.

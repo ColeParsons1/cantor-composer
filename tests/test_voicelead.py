@@ -51,6 +51,33 @@ class RuleCheckerTests(unittest.TestCase):
         self.assertEqual(check_hidden([67, 74], [60, 67]), [])   # parallel, not hidden
         self.assertEqual(check_hidden([64, 69], [48, 53]), [])   # into a 3rd
 
+    def test_planted_unresolved_leading_tone(self):
+        from cantor.voicelead import check_leading_tone
+        lt = Key("C", "major").leading_tone_pc            # B
+        self.assertEqual(lt, 11)
+        v = check_leading_tone([72, 71, 67], lt)          # B4 leaps down to G4
+        self.assertEqual([(x.rule, x.index) for x in v], [("leading_tone", 2)])
+        self.assertEqual(rules_of(check_leading_tone([71, 74], lt)), ["leading_tone"])
+        self.assertEqual(rules_of(check_leading_tone([71, 71], lt)), ["leading_tone"])
+
+    def test_leading_tone_exemptions(self):
+        from cantor.voicelead import check_leading_tone
+        self.assertEqual(check_leading_tone([71, 72], 11), [])      # resolves
+        self.assertEqual(check_leading_tone([72, 71, 69], 11), [])  # descending scale
+        self.assertEqual(check_leading_tone([74, 71], 11), [])      # last note
+        # Modes with a subtonic (whole step below) have no leading tone.
+        for mode in ("aeolian", "dorian", "phrygian", "mixolydian"):
+            self.assertIsNone(Key("C", mode).leading_tone_pc, mode)
+        self.assertEqual(Key("A", "minor").leading_tone_pc, 8)      # G#
+
+    def test_check_piece_catches_planted_leading_tone(self):
+        piece = compose("G", "major", bars=4, seed=2)
+        self.assertEqual(check_piece(piece), [])
+        # Put an F#5 just before a note and make the next note leap away.
+        piece.melody[1] = piece.melody[1]._replace(pitch=78)
+        piece.melody[2] = piece.melody[2]._replace(pitch=74)
+        self.assertIn("leading_tone", rules_of(check_piece(piece)))
+
     def test_planted_unresolved_leap(self):
         self.assertEqual(rules_of(check_leap_resolution([60, 69, 71])), ["leap_resolution"])
         self.assertEqual(rules_of(check_leap_resolution([60, 69, 69])), ["leap_resolution"])

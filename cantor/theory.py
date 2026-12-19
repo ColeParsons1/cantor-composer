@@ -124,6 +124,14 @@ class Key(object):
         accidental = {0: "", 1: "#", 2: "##", -1: "b", -2: "bb"}[alter]
         return "%s%s%d" % (letter, accidental, (pitch - alter) // 12 - 1)
 
+    @property
+    def leading_tone_pc(self):
+        """Pitch class of the leading tone, or None if degree 7 is a whole
+        step below the tonic (aeolian, dorian, phrygian, mixolydian)."""
+        if self.scale[6] == 11:
+            return (self.tonic_pc + 11) % 12
+        return None
+
     def chord_degrees(self, root):
         """Scale degrees of the diatonic triad built on ``root`` (0-6)."""
         return (root, root + 2, root + 4)
