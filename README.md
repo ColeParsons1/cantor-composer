@@ -66,8 +66,9 @@ above) exported as real Type-0 MIDI files at 480 ticks/quarter; the checker
 and round-trip verification run over every note of every piece. The bar is
 that this holds at any key/mode/seed combination, and it is measured with the
 batch sweep below: 18,900 pieces (15 spelled keys x 7 modes x seeds 0-9 x
-bar counts 1-17 and 32) all passed, in 77 s; the composer needed 2.15
-attempts on average (max 126, harmonic minor).
+bar counts 1-17 and 32) all passed, in 74 s, with 1.06 composer attempts
+on average (max 3); 126 pieces of 128 and 512 bars (3 keys x 7 modes x 3
+seeds) also all passed.
 
 ## Features implemented
 
@@ -237,15 +238,15 @@ length in a grid and exits 1 if any piece fails:
 ```
 $ python3 -m cantor.sweep --seeds 0-4 --bars 8,16
 swept 1050 pieces: 15 keys x 7 modes x 5 seeds x bars 8,16
-passed 1050 / 1050 (100.0%) in 4.6 s
-composer attempts: mean 1.84, max 19
-  aeolian    mean 1.41  max 4
-  dorian     mean 1.39  max 4
-  lydian     mean 2.59  max 19
-  major      mean 2.27  max 17
-  minor      mean 2.50  max 9
-  mixolydian mean 1.40  max 4
-  phrygian   mean 1.31  max 4
+passed 1050 / 1050 (100.0%) in 4.8 s
+composer attempts: mean 1.02, max 2
+  aeolian    mean 1.04  max 2
+  dorian     mean 1.02  max 2
+  lydian     mean 1.03  max 2
+  major      mean 1.03  max 2
+  minor      mean 1.01  max 2
+  mixolydian mean 1.02  max 2
+  phrygian   mean 1.03  max 2
 ```
 
 `--keys` and `--modes` take comma-separated lists (default: all 15 spelled

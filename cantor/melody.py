@@ -38,6 +38,7 @@ CADENCE_RHYTHMS = [(1, 1, 2), (2, 2), (1.5, 0.5, 2), (0.5, 0.5, 1, 2)]
 FINAL_RHYTHM = (4,)
 
 BEATS_PER_BAR = 4
+BAR_RETRIES = 12  # tries per bar before an attempt is abandoned
 
 
 # Semitone interval -> nearest diatonic step count, for training on melodies
@@ -252,11 +253,12 @@ def _make_melody(key, chords, rhythms, chain, rng, rules):
     degrees = []
     intervals = []
     total = sum(len(r) for r in rhythms)
-    idx = 0
-    for bar, (root, pattern) in enumerate(zip(chords, rhythms)):
+
+    def fill_bar(bar, root, pattern):
         chord_pcs = set(key.chord_pcs(root))
         pos = 0.0
         for dur in pattern:
+            idx = len(degrees)
             is_last = idx == total - 1
             is_penult = idx == total - 2
             downbeat = pos == 0
@@ -296,12 +298,12 @@ def _make_melody(key, chords, rhythms, chain, rng, rules):
             if not degrees:
                 opts = [d for d in (0, 2, 4, 7, -3) if allowed(d)]
                 if not opts:
-                    return None
+                    return False
                 d = rng.choice(opts)
             elif is_last:
                 opts = [t for t in tonics if allowed(t)]
                 if not opts:
-                    return None
+                    return False
                 d = min(opts, key=lambda t: abs(t - degrees[-1]))
             else:
                 prev = degrees[-1]
@@ -330,7 +332,7 @@ def _make_melody(key, chords, rhythms, chain, rng, rules):
                 if step is None:
                     opts = [s for s in range(-5, 6) if allowed(prev + s)]
                     if not opts:
-                        return None
+                        return False
                     step = rng.choice(opts)
                 d = prev + step
             if degrees:
@@ -341,7 +343,37 @@ def _make_melody(key, chords, rhythms, chain, rng, rules):
                 vel = 90
             notes.append(Note(start, float(dur), key.degree_to_midi(d), vel))
             pos += dur
-            idx += 1
+        return True
+
+    # A dead end discards only the current bar, which is retried with fresh
+    # random choices; if a bar keeps failing, the previous bar is redone too
+    # (bounded backtracking). Everything still draws from the one seeded rng,
+    # so the result stays deterministic, and long pieces no longer hinge on
+    # every one of hundreds of bars succeeding first time.
+    marks = []          # len(degrees) at the start of each placed bar
+    tries = [0] * len(chords)
+    budget = BAR_RETRIES * 4 * len(chords)
+    bar = 0
+    while bar < len(chords):
+        if budget <= 0:
+            return None
+        budget -= 1
+        mark = len(degrees)
+        if fill_bar(bar, chords[bar], rhythms[bar]):
+            marks.append(mark)
+            bar += 1
+            continue
+        del notes[mark:], degrees[mark:]
+        del intervals[max(0, mark - 1):]
+        tries[bar] += 1
+        if tries[bar] >= BAR_RETRIES:
+            if bar == 0:
+                return None
+            tries[bar] = 0
+            bar -= 1
+            mark = marks.pop()
+            del notes[mark:], degrees[mark:]
+            del intervals[max(0, mark - 1):]
     return notes
 
 

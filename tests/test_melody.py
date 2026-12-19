@@ -80,6 +80,17 @@ class CompositionTests(unittest.TestCase):
         self.assertEqual(phrase_ends(6), [(3, "antecedent"), (5, "consequent")])
         self.assertEqual(phrase_ends(1), [(0, "consequent")])
 
+    def test_long_pieces_compose_on_the_first_attempts(self):
+        # Regression: a single dead-end bar used to restart the whole piece,
+        # so 128-bar minor pieces failed all 500 attempts. Bars now retry
+        # and backtrack locally.
+        from cantor.melody import check_piece
+        for mode, bars in (("minor", 128), ("lydian", 128), ("major", 512)):
+            piece = compose("C", mode, bars=bars, seed=0)
+            self.assertEqual(piece.bars, bars)
+            self.assertLessEqual(piece.attempts, 3, (mode, bars))
+            self.assertEqual(check_piece(piece), [], (mode, bars))
+
     def test_first_order_markov_also_works(self):
         p = compose("A", "minor", 16, 5, order=1)
         self.assertEqual(check_piece(p), [])
