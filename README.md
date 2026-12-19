@@ -64,9 +64,10 @@ byte-identically from `python3 -m cantor --key G --mode major --seed 3
 **Scale:** 16-bar two-voice pieces (61 melody + 31 bass notes in the sample
 above) exported as real Type-0 MIDI files at 480 ticks/quarter; the checker
 and round-trip verification run over every note of every piece. The bar is
-that this holds at any key/mode/seed combination — currently verified across
-the six key/mode cases in the test suite plus the CLI samples, not an
-exhaustive sweep (a batch-sweep harness is roadmap work).
+that this holds at any key/mode/seed combination, and it is measured with the
+batch sweep below: 18,900 pieces (15 spelled keys x 7 modes x seeds 0-9 x
+bar counts 1-17 and 32) all passed, in 77 s; the composer needed 2.15
+attempts on average (max 126, harmonic minor).
 
 ## Features implemented
 
@@ -184,6 +185,29 @@ Options:
 The exit status is 0 when the piece passes every rule (it always should; the
 composer retries with derived seeds until it does).
 
+### Batch verification sweep
+
+`python3 -m cantor.sweep` composes and re-checks every key x mode x seed x
+length in a grid and exits 1 if any piece fails:
+
+```
+$ python3 -m cantor.sweep --seeds 0-4 --bars 8,16
+swept 1050 pieces: 15 keys x 7 modes x 5 seeds x bars 8,16
+passed 1050 / 1050 (100.0%) in 4.6 s
+composer attempts: mean 1.93, max 19
+  aeolian    mean 1.41  max 4
+  dorian     mean 1.39  max 4
+  lydian     mean 2.59  max 19
+  major      mean 2.27  max 17
+  minor      mean 3.13  max 18
+  mixolydian mean 1.40  max 4
+  phrygian   mean 1.31  max 4
+```
+
+`--keys` and `--modes` take comma-separated lists (default: all 15 spelled
+keys and all 7 modes), `--seeds`/`--bars` take ranges such as `0-9` or
+`4,8,16`, and `--order` picks the Markov order.
+
 ### Viewing the report in a browser
 
 ```
@@ -261,6 +285,7 @@ cantor/
   midi.py       Type-0 MIDI writer
   report.py     text + HTML reports
   cli.py        command line
+  sweep.py      batch key/mode/seed verification sweep
 tests/          unittest suite (includes a MIDI parser)
 piece.mid       sample output (G major, seed 3)
 piece.html      sample report for piece.mid
@@ -271,9 +296,6 @@ piece.html      sample report for piece.mid
 Most of the remaining work is on the hard problem — making more of music
 theory machine-checkable and proving the checker over a wider corpus:
 
-- **Batch verification sweep**: a harness that composes and checks pieces
-  across every key/mode/seed in a grid, so "every generated piece passes"
-  is measured exhaustively rather than sampled.
 - **Four-part SATB harmonisation** with inner voices and doubling rules —
   the checker extended to four voices with spacing and doubling constraints.
 - Secondary dominants and modulation to the dominant or relative key.
