@@ -7,6 +7,9 @@ Rules (all machine-checkable, see :func:`check_lines`):
 ``leap_resolution`` in the upper voice, a leap larger than a perfect 4th must
                     be followed by a step (1-2 semitones) in the opposite
                     direction
+``outline``         two successive leaps in the same direction must not
+                    outline a dissonance: a tritone, a 7th or more than
+                    an octave
 ``parallels``       no parallel perfect 5ths or octaves/unisons: two
                     successive vertical intervals that are both P5 (or both
                     P8/P1) while both voices move in the same direction
@@ -72,6 +75,29 @@ def check_leap_resolution(line, threshold=5):
                     "leap_resolution", i + 1,
                     "leap of %+d not resolved by a contrary step (got %+d)"
                     % (leap, nxt)))
+    return out
+
+
+DISSONANT_SPANS = (6, 10, 11)  # tritone, minor 7th, major 7th
+
+
+def outlines_dissonance(a, b, c):
+    """True if a->b->c are two same-direction leaps spanning a dissonance."""
+    first, second = b - a, c - b
+    if abs(first) <= 2 or abs(second) <= 2 or (first > 0) != (second > 0):
+        return False
+    span = abs(c - a)
+    return span in DISSONANT_SPANS or span > 12
+
+
+def check_outline(line):
+    out = []
+    for i in range(2, len(line)):
+        if outlines_dissonance(line[i - 2], line[i - 1], line[i]):
+            out.append(Violation("outline", i, "leaps %+d %+d outline a %d-semitone "
+                                 "span" % (line[i - 1] - line[i - 2],
+                                           line[i] - line[i - 1],
+                                           abs(line[i] - line[i - 2]))))
     return out
 
 
@@ -179,6 +205,7 @@ def check_lines(upper, lower, rules=DEFAULT_RULES, upper_full=None):
     v += check_max_leap(full, rules.upper_max_leap, "upper")
     v += check_max_leap(lower, rules.lower_max_leap, "lower")
     v += check_leap_resolution(full, rules.leap_threshold)
+    v += check_outline(full)
     v += check_parallels(upper, lower)
     v += check_hidden(upper, lower)
     v += check_crossing(upper, lower)

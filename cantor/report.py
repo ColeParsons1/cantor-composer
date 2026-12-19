@@ -32,7 +32,8 @@ def text_report(piece, violations=None):
             lines.append("  [%s] %s" % (v.rule, v.message))
     else:
         lines.append("voice leading: PASS (range, max leap, leap resolution, "
-                     "parallel 5ths/8ves, hidden 5ths/8ves, crossing, leading tone)")
+                     "dissonant outlines, parallel 5ths/8ves, hidden 5ths/8ves, "
+                     "crossing, leading tone)")
     return "\n".join(lines)
 
 
@@ -151,6 +152,7 @@ def html_report(piece, midi_name="piece.mid", violations=None,
         ("range", "melody within C4&ndash;C6, bass within E2&ndash;D4"),
         ("max_leap", "melody leaps &le; major 6th, bass leaps &le; octave"),
         ("leap_resolution", "melodic leap &gt; perfect 4th resolves by contrary step"),
+        ("outline", "two same-direction leaps never span a tritone, a 7th or more than an octave"),
         ("parallels", "no parallel perfect 5ths or octaves between melody and bass"),
         ("hidden", "no hidden 5ths/octaves: similar motion into a perfect interval with a melodic leap"),
         ("crossing", "bass never above the melody, even under a held bass note"),

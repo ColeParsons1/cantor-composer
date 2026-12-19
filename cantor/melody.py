@@ -23,7 +23,7 @@ import random
 from .markov import CORPUS, MarkovChain
 from .theory import Key, Note
 from .voicelead import (DEFAULT_RULES, check_leading_tone, check_lines,
-                        check_sustained_crossing,
+                        check_sustained_crossing, outlines_dissonance,
                         generate_bass)
 
 ANTECEDENTS = [(0, 3, 1, 4), (0, 5, 3, 4), (0, 4, 5, 4), (0, 3, 0, 4), (0, 1, 4, 4)]
@@ -170,7 +170,10 @@ def _make_melody(key, chords, rhythms, chain, rng, rules):
                     if abs(leap) > rules.upper_max_leap:
                         return False
                     if len(degrees) >= 2:
-                        last_leap = prev_p - key.degree_to_midi(degrees[-2])
+                        before = key.degree_to_midi(degrees[-2])
+                        if outlines_dissonance(before, prev_p, p):
+                            return False
+                        last_leap = prev_p - before
                         if abs(last_leap) > thr:
                             if not (1 <= abs(leap) <= 2 and (leap > 0) != (last_leap > 0)):
                                 return False

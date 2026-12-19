@@ -37,7 +37,7 @@ non-zero if anything fails. The checker is exercised from both sides:
   spliced into an otherwise-passing real piece (no false negatives).
 
 The rules checked today: `range`, `max_leap`, `leap_resolution`,
-`parallels`, `hidden`, `crossing`, `leading_tone` (see the table under
+`outline`, `parallels`, `hidden`, `crossing`, `leading_tone` (see the table under
 Features).
 
 **How it is scored** — run the test suite:
@@ -91,6 +91,7 @@ exhaustive sweep (a batch-sweep harness is roadmap work).
   | `range` | melody within C4-C6, bass within E2-D4 |
   | `max_leap` | melody leaps at most a major 6th, bass at most an octave |
   | `leap_resolution` | a melodic leap larger than a perfect 4th is followed by a step in the opposite direction |
+  | `outline` | two successive leaps in the same direction never outline a tritone, a 7th or more than an octave |
   | `parallels` | no parallel perfect 5ths or octaves/unisons (compound intervals included) |
   | `hidden` | no hidden (direct) 5ths or octaves: both voices move the same way into a perfect 5th/octave while the melody leaps more than a whole step |
   | `crossing` | the bass never sounds above the melody, including melody notes that move while a bass note is held |
@@ -139,7 +140,7 @@ chords:      G C G D C Am D G G C Am D G Em D G
   bar 16  I     G4
 bass:        G3 B3 C4 E3 G3 G3 D3 F#3 C3 C3 A2 C3 D3 F#3 G3 B3 G3 G3 C3 C3 A2 C3 D3 F#3 G3 G3 E3 E3 D3 A2 G2
 notes: 61 melody, 31 bass
-voice leading: PASS (range, max leap, leap resolution, parallel 5ths/8ves, hidden 5ths/8ves, crossing, leading tone)
+voice leading: PASS (range, max leap, leap resolution, dissonant outlines, parallel 5ths/8ves, hidden 5ths/8ves, crossing, leading tone)
 wrote piece.mid (875 bytes, Type-0 MIDI, 480 ticks/quarter)
 wrote piece.html
 ```
@@ -161,7 +162,7 @@ chords:      Dm Gm Edim A Bb Edim A Dm
   bar  8  i     D5
 bass:        D4 D4 G3 G3 E3 E3 A3 A3 Bb3 F3 E3 E3 A3 A3 D4
 notes: 26 melody, 15 bass
-voice leading: PASS (range, max leap, leap resolution, parallel 5ths/8ves, hidden 5ths/8ves, crossing, leading tone)
+voice leading: PASS (range, max leap, leap resolution, dissonant outlines, parallel 5ths/8ves, hidden 5ths/8ves, crossing, leading tone)
 wrote dm.mid (433 bytes, Type-0 MIDI, 480 ticks/quarter)
 ```
 
@@ -267,8 +268,6 @@ piece.html      sample report for piece.mid
 Most of the remaining work is on the hard problem — making more of music
 theory machine-checkable and proving the checker over a wider corpus:
 
-- **More checkable rules**: consecutive leaps outlining dissonant
-  intervals, each landed with its own planted-violation tests.
 - **Batch verification sweep**: a harness that composes and checks pieces
   across every key/mode/seed in a grid, so "every generated piece passes"
   is measured exhaustively rather than sampled.

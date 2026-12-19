@@ -78,6 +78,19 @@ class RuleCheckerTests(unittest.TestCase):
         piece.melody[2] = piece.melody[2]._replace(pitch=74)
         self.assertIn("leading_tone", rules_of(check_piece(piece)))
 
+    def test_planted_dissonant_outlines(self):
+        from cantor.voicelead import check_outline
+        self.assertEqual(rules_of(check_outline([60, 64, 70])), ["outline"])
+        self.assertEqual(rules_of(check_outline([60, 65, 71])), ["outline"])
+        self.assertEqual(rules_of(check_outline([65, 62, 59])), ["outline"])
+        self.assertEqual(rules_of(check_outline([60, 67, 76])), ["outline"])
+        self.assertEqual(check_outline([60, 64, 67]), [])      # triad, a 5th
+        self.assertEqual(check_outline([60, 67, 72]), [])      # octave
+        self.assertEqual(check_outline([60, 64, 62, 66]), [])  # a step between
+        self.assertEqual(check_outline([60, 66, 62]), [])      # change of direction
+        v = check_outline([67, 60, 64, 70])
+        self.assertEqual([x.index for x in v], [3])
+
     def test_planted_unresolved_leap(self):
         self.assertEqual(rules_of(check_leap_resolution([60, 69, 71])), ["leap_resolution"])
         self.assertEqual(rules_of(check_leap_resolution([60, 69, 69])), ["leap_resolution"])
