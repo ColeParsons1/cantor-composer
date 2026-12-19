@@ -86,7 +86,9 @@ seeds) also all passed.
 - **Melody** (`cantor/melody.py`): 4-bar phrase harmony plans, 4/4 rhythm
   patterns (long notes at phrase ends, a whole-note final), chord tones on
   every downbeat, a stepwise approach to the final tonic, and
-  `compose(tonic, mode, bars, seed, order, tempo)`.
+  `compose(tonic, mode, bars, seed, order, tempo)`. Velocities follow
+  the metre (downbeat > beat 3 > off-beats) plus a phrase arch that swells
+  towards each phrase's third bar and relaxes into the cadence.
 - **Voice leading** (`cantor/voicelead.py`): a rule checker and a Viterbi bass
   generator. Rules:
   | rule | meaning |
@@ -202,30 +204,12 @@ voice leading: PASS (range, max leap, leap resolution, dissonant outlines, paral
 wrote learned.mid (441 bytes, Type-0 MIDI, 480 ticks/quarter)
 ```
 
-### Checking your own counterpoint
-
-`--check FILE.mid` runs the checker on an existing MIDI file instead of
-composing: the highest-sounding track/channel is the melody, the lowest the
-bass, and the key-aware rules use `--key`/`--mode`. Rests are allowed. Here
-`bad.mid` is a four-note exercise with a planted parallel fifth (exit
-status 1):
-
-```
-$ python3 -m cantor --check bad.mid --key C
-checked bad.mid as C major: 4 melody notes, 4 bass notes
-voice leading: 1 violation(s)
-  [parallels] parallel 5ths into onset 1
-```
-
-The cadence rule needs Cantor's own phrase plan, so it is not applied to
-outside files.
-
 `--json` writes everything as plain data for other tools:
 
 ```
 $ python3 -m cantor --key Bb --mode minor --seed 6 --bars 8 --out bbm.mid --json bbm.json --quiet
 wrote bbm.mid (397 bytes, Type-0 MIDI, 480 ticks/quarter)
-wrote bbm.json (5117 bytes, JSON)
+wrote bbm.json (5119 bytes, JSON)
 ```
 
 The file holds `key` (tonic, mode, signature), one `chords` entry per bar
@@ -263,6 +247,24 @@ Options:
 The exit status is 0 when the piece passes every rule (it always should; the
 composer retries with derived seeds until it does).
 
+### Checking your own counterpoint
+
+`--check FILE.mid` runs the checker on an existing MIDI file instead of
+composing: the highest-sounding track/channel is the melody, the lowest the
+bass, and the key-aware rules use `--key`/`--mode`. Rests are allowed. Here
+`bad.mid` is a four-note exercise with a planted parallel fifth (exit
+status 1):
+
+```
+$ python3 -m cantor --check bad.mid --key C
+checked bad.mid as C major: 4 melody notes, 4 bass notes
+voice leading: 1 violation(s)
+  [parallels] parallel 5ths into onset 1
+```
+
+The cadence rule needs Cantor's own phrase plan, so it is not applied to
+outside files.
+
 ### Batch verification sweep
 
 `python3 -m cantor.sweep` composes and re-checks every key x mode x seed x
@@ -271,7 +273,7 @@ length in a grid and exits 1 if any piece fails:
 ```
 $ python3 -m cantor.sweep --seeds 0-4 --bars 8,16
 swept 1050 pieces: 15 keys x 7 modes x 5 seeds x bars 8,16
-passed 1050 / 1050 (100.0%) in 4.5 s
+passed 1050 / 1050 (100.0%) in 5.0 s
 composer attempts: mean 1.01, max 2
   aeolian    mean 1.00  max 1
   dorian     mean 1.00  max 1

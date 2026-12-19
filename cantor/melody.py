@@ -38,6 +38,9 @@ CADENCE_RHYTHMS = [(1, 1, 2), (2, 2), (1.5, 0.5, 2), (0.5, 0.5, 1, 2)]
 FINAL_RHYTHM = (4,)
 
 BEATS_PER_BAR = 4
+# Velocity offset per bar of a 4-bar phrase: swell towards the third bar,
+# relax into the cadence.
+PHRASE_ARCH = (-6, 2, 10, -2)
 MOTIF_PROB = 0.85  # chance of restating each motif interval when allowed
 BAR_RETRIES = 12  # tries per bar before an attempt is abandoned
 
@@ -388,7 +391,7 @@ def _make_melody(key, chords, rhythms, chain, rng, rules):
             if degrees:
                 intervals.append(d - degrees[-1])
             degrees.append(d)
-            vel = 96 if downbeat else (84 if strong else 72)
+            vel = (96 if downbeat else (84 if strong else 72)) + PHRASE_ARCH[bar % 4]
             if is_last:
                 vel = 90
             notes.append(Note(start, float(dur), key.degree_to_midi(d), vel))
@@ -465,7 +468,8 @@ def compose(tonic="C", mode="major", bars=16, seed=0, order=2, tempo=96,
         bass = []
         for i, (t, p) in enumerate(zip(times, line)):
             dur = (times[i + 1] - t) if i + 1 < len(times) else BEATS_PER_BAR
-            bass.append(Note(float(t), float(dur), p, 80))
+            bass.append(Note(float(t), float(dur), p,
+                             80 + PHRASE_ARCH[int(t // BEATS_PER_BAR) % 4] // 2))
         piece = Piece(key, chords, melody, bass, tempo, seed, order, attempt + 1)
         if not check_piece(piece, rules):
             return piece

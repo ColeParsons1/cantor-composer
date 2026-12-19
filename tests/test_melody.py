@@ -119,6 +119,23 @@ class CompositionTests(unittest.TestCase):
         self.assertEqual(melody_at_or_before(notes, 0.0), 60)   # before the start
         self.assertEqual(melody_at_or_before(notes, 3.0), 64)
 
+    def test_phrase_dynamics_arch(self):
+        from collections import defaultdict
+        by_bar = defaultdict(list)
+        for seed in range(6):
+            piece = compose("A", "major", bars=16, seed=seed)
+            for n in piece.melody[:-1]:
+                if n.start % 4 == 0:  # downbeats only: same metric weight
+                    by_bar[int(n.start // 4) % 4].append(n.velocity)
+            for n in piece.bass:
+                self.assertTrue(1 <= n.velocity <= 127)
+        mean = {b: sum(v) / float(len(v)) for b, v in by_bar.items()}
+        self.assertEqual(mean[0], 90.0)
+        self.assertEqual(mean[2], 106.0)
+        self.assertGreater(mean[2], mean[1])
+        self.assertGreater(mean[1], mean[3])
+        self.assertGreater(mean[3], mean[0])
+
     def test_first_order_markov_also_works(self):
         p = compose("A", "minor", 16, 5, order=1)
         self.assertEqual(check_piece(p), [])
