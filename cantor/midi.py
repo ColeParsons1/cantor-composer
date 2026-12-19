@@ -62,7 +62,15 @@ def track_events(notes_by_channel, tempo_bpm=120, key_signature=(0, 0),
     """
     events = []
     events.append((0, 0, _meta(0x03, name.encode("ascii", "replace"))))
+    if isinstance(tempo_bpm, bool) or not isinstance(tempo_bpm, (int, float)) \
+            or not tempo_bpm > 0:
+        raise ValueError("tempo must be a positive number of bpm, got %r"
+                         % (tempo_bpm,))
     usec = int(round(60000000.0 / tempo_bpm))
+    # The tempo meta event holds 24 bits: 1..16777215 microseconds/quarter,
+    # i.e. roughly 3.6 to 60 million bpm.
+    if not 1 <= usec <= 0xFFFFFF:
+        raise ValueError("tempo %r bpm does not fit a MIDI tempo event" % (tempo_bpm,))
     events.append((0, 0, _meta(0x51, struct.pack(">I", usec)[1:])))
     events.append((0, 0, _meta(0x58, bytes([4, 2, 24, 8]))))
     sf, mi = key_signature

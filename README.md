@@ -169,8 +169,8 @@ Options:
 | `--key` | `C` | tonic (`G`, `F#`, `Bb`, ...) |
 | `--mode` | `major` | `major`, `minor`, `aeolian`, `dorian`, `phrygian`, `lydian`, `mixolydian` |
 | `--seed` | `0` | random seed; same seed = byte-identical MIDI |
-| `--bars` | `16` | length in 4/4 bars |
-| `--tempo` | `96` | beats per minute |
+| `--bars` | `16` | length in 4/4 bars (1-512) |
+| `--tempo` | `96` | beats per minute (20-400) |
 | `--order` | `2` | Markov order (1 or 2) |
 | `--out` | `piece.mid` | MIDI output path |
 | `--report` | none | also write the HTML report |

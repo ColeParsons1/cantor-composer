@@ -151,6 +151,16 @@ class MidiFileTests(unittest.TestCase):
         finally:
             shutil.rmtree(tmp)
 
+    def test_rejects_tempos_that_do_not_fit_24_bits(self):
+        note = [Note(0.0, 1.0, 60, 90)]
+        for bpm in (0, -10, 1, 3.5, float("nan"), True):
+            with self.assertRaises(ValueError, msg=repr(bpm)):
+                midi_bytes({0: note}, tempo_bpm=bpm)
+        # 3.58 bpm is the slowest tempo a 24-bit microsecond count can hold.
+        data = midi_bytes({0: note}, tempo_bpm=3.58)
+        meta = [e for e in parse_smf(data)["tracks"][0] if e[1] == "meta" and e[2] == 0x51][0]
+        self.assertEqual(int.from_bytes(meta[3], "big"), int(round(60000000 / 3.58)))
+
     def test_rejects_bad_notes(self):
         with self.assertRaises(ValueError):
             midi_bytes({0: [Note(0.0, 0.0, 60, 100)]})

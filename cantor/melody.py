@@ -230,6 +230,8 @@ def compose(tonic="C", mode="major", bars=16, seed=0, order=2, tempo=96,
     """Compose a two-voice piece. Deterministic for identical arguments."""
     if bars < 1:
         raise ValueError("bars must be >= 1")
+    if isinstance(tempo, bool) or not isinstance(tempo, (int, float)) or not tempo > 0:
+        raise ValueError("tempo must be a positive number of bpm")
     key = Key(tonic, mode)
     chain = interval_chain(order)
     for attempt in range(max_attempts):
