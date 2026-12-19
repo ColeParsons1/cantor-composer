@@ -40,11 +40,42 @@ FINAL_RHYTHM = (4,)
 BEATS_PER_BAR = 4
 
 
-def interval_chain(order=2):
-    """Markov chain over scale-step intervals of the built-in corpus."""
+# Semitone interval -> nearest diatonic step count, for training on melodies
+# whose key is unknown (from MIDI files).
+_SEMITONE_STEPS = (0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6, 7)
+
+
+def semitones_to_steps(pitches):
+    """Interval sequence in scale steps for a pitch line; leaps beyond an
+    octave split the sequence (they are not idiomatic melody)."""
+    runs, cur = [], []
+    for a, b in zip(pitches, pitches[1:]):
+        d = b - a
+        if abs(d) > 12:
+            if cur:
+                runs.append(cur)
+            cur = []
+            continue
+        step = _SEMITONE_STEPS[abs(d)]
+        cur.append(step if d >= 0 else -step)
+    if cur:
+        runs.append(cur)
+    return runs
+
+
+def interval_chain(order=2, extra_lines=()):
+    """Markov chain over scale-step intervals of the built-in corpus.
+
+    ``extra_lines`` are additional melodies as MIDI pitch lists (e.g. read
+    from MIDI files with :func:`cantor.midi.melody_from_midi`); their
+    intervals are mapped to scale steps and added to the training data.
+    """
     chain = MarkovChain(order)
     for tune in CORPUS.values():
         chain.train([b - a for a, b in zip(tune, tune[1:])])
+    for line in extra_lines:
+        for run in semitones_to_steps(line):
+            chain.train(run)
     return chain
 
 
@@ -315,14 +346,18 @@ def _make_melody(key, chords, rhythms, chain, rng, rules):
 
 
 def compose(tonic="C", mode="major", bars=16, seed=0, order=2, tempo=96,
-            rules=DEFAULT_RULES, max_attempts=500):
-    """Compose a two-voice piece. Deterministic for identical arguments."""
+            rules=DEFAULT_RULES, max_attempts=500, training=()):
+    """Compose a two-voice piece. Deterministic for identical arguments.
+
+    ``training`` is an optional list of extra melodies (MIDI pitch lists)
+    added to the Markov corpus.
+    """
     if bars < 1:
         raise ValueError("bars must be >= 1")
     if isinstance(tempo, bool) or not isinstance(tempo, (int, float)) or not tempo > 0:
         raise ValueError("tempo must be a positive number of bpm")
     key = Key(tonic, mode)
-    chain = interval_chain(order)
+    chain = interval_chain(order, training)
     for attempt in range(max_attempts):
         rng = random.Random(seed * 100003 + attempt)
         chords = plan_harmony(bars, rng)

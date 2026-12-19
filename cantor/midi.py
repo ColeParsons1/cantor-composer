@@ -159,3 +159,84 @@ def write_midi(piece, path, name=None, midi_format=0):
     with open(path, "wb") as fh:
         fh.write(data)
     return len(data)
+
+
+# ---------------------------------------------------------------- reading
+
+def read_midi(data):
+    """Parse a Standard MIDI File (Type 0 or 1) into notes.
+
+    Returns ``(division, notes)`` where ``notes`` is a list of
+    ``(track, channel, pitch, start_beats, dur_beats, velocity)`` sorted by
+    start. Handles running status, note-on with velocity 0 as note-off,
+    meta and sysex events. SMPTE time division is rejected.
+    """
+    if data[:4] != b"MThd":
+        raise ValueError("not a Standard MIDI File (missing MThd)")
+    hlen, fmt, ntrks, division = struct.unpack(">IHHH", data[4:14])
+    if division & 0x8000:
+        raise ValueError("SMPTE time division is not supported")
+    pos = 8 + hlen
+    notes = []
+    for track in range(ntrks):
+        if data[pos:pos + 4] != b"MTrk":
+            raise ValueError("missing MTrk chunk %d" % track)
+        (tlen,) = struct.unpack(">I", data[pos + 4:pos + 8])
+        p, end = pos + 8, pos + 8 + tlen
+        if end > len(data):
+            raise ValueError("track %d is truncated" % track)
+        tick = 0
+        status = None
+        sounding = {}
+        while p < end:
+            delta, p = decode_vlq(data, p)
+            tick += delta
+            b = data[p]
+            if b == 0xFF:
+                length, q = decode_vlq(data, p + 2)
+                p = q + length
+                continue
+            if b in (0xF0, 0xF7):
+                length, q = decode_vlq(data, p + 1)
+                p = q + length
+                continue
+            if b & 0x80:
+                status = b
+                p += 1
+            elif status is None:
+                raise ValueError("running status with no previous status byte")
+            kind, ch = status & 0xF0, status & 0x0F
+            size = 1 if kind in (0xC0, 0xD0) else 2
+            args = data[p:p + size]
+            p += size
+            if kind == 0x90 and args[1] > 0:
+                sounding.setdefault((ch, args[0]), []).append((tick, args[1]))
+            elif kind == 0x80 or (kind == 0x90 and args[1] == 0):
+                starts = sounding.get((ch, args[0]))
+                if starts:
+                    on, vel = starts.pop(0)
+                    notes.append((track, ch, args[0], on / float(division),
+                                  (tick - on) / float(division), vel))
+        pos = end
+    notes.sort(key=lambda n: (n[3], n[0], n[1], -n[2]))
+    return division, notes
+
+
+def melody_from_midi(data):
+    """The top line of the highest-sounding track/channel, as MIDI pitches.
+
+    At each onset only the highest note is kept, so chords collapse to
+    their top voice.
+    """
+    _, notes = read_midi(data)
+    if not notes:
+        return []
+    groups = {}
+    for n in notes:
+        groups.setdefault((n[0], n[1]), []).append(n)
+    best = max(groups.values(), key=lambda g: sum(n[2] for n in g) / float(len(g)))
+    tops = {}
+    for n in best:
+        if n[3] not in tops or n[2] > tops[n[3]]:
+            tops[n[3]] = n[2]
+    return [tops[t] for t in sorted(tops)]

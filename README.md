@@ -80,7 +80,8 @@ attempts on average (max 126, harmonic minor).
 - **Markov chains** (`cantor/markov.py`): first- or second-order, seeded,
   with back-off to shorter contexts and a weight hook so callers can veto or
   reshape candidates. Ships a small corpus (Ode to Joy, Twinkle, Frere Jacques,
-  Amazing Grace, Lightly Row, scale figures).
+  Amazing Grace, Lightly Row, scale figures) and can also learn from your
+  MIDI files (`--train`, via `cantor.midi.read_midi`).
 - **Melody** (`cantor/melody.py`): 4-bar phrase harmony plans, 4/4 rhythm
   patterns (long notes at phrase ends, a whole-note final), chord tones on
   every downbeat, a stepwise approach to the final tonic, and
@@ -175,6 +176,31 @@ voice leading: PASS (range, max leap, leap resolution, dissonant outlines, paral
 wrote dm.mid (433 bytes, Type-0 MIDI, 480 ticks/quarter)
 ```
 
+`--train` adds the melodic motion of your own MIDI files to the Markov
+corpus. Cantor reads Type-0/1 files (running status included), takes the
+top line of the highest track, and converts its intervals to scale steps:
+
+```
+$ python3 -m cantor --key A --mode minor --seed 2 --bars 8 --train piece.mid dm.mid --out learned.mid
+trained on piece.mid: 61 melody notes
+trained on dm.mid: 26 melody notes
+Cantor: A minor, 8 bars, 96 bpm, seed 2, order-2 Markov (attempt 1)
+progression: i ii° V V iv ii° V i
+chords:      Am Bdim E E Dm Bdim E Am
+  bar  1  i     A4 B4 C5 B4
+  bar  2  ii°   B4 C5
+  bar  3  V     E5 E5 A4 B4 G#4 A4
+  bar  4  V     B4 A4
+  bar  5  iv    F4 E4 F4 C5
+  bar  6  ii°   B4 A4 F4 D4
+  bar  7  V     E4 F4 E4 D4 D4 B4
+  bar  8  i     A4
+bass:        A2 A2 B2 F3 E3 G#3 E3 E3 D3 D3 B2 D3 E3 B2 A2
+notes: 29 melody, 15 bass
+voice leading: PASS (range, max leap, leap resolution, dissonant outlines, parallel 5ths/8ves, hidden 5ths/8ves, crossing, leading tone, augmented 2nds, cadences)
+wrote learned.mid (459 bytes, Type-0 MIDI, 480 ticks/quarter)
+```
+
 A Type-1 file puts tempo and signatures in a conductor track and each voice
 on its own named track, which DAWs import as separate instrument tracks:
 
@@ -195,6 +221,7 @@ Options:
 | `--order` | `2` | Markov order (1 or 2) |
 | `--out` | `piece.mid` | MIDI output path |
 | `--report` | none | also write the HTML report |
+| `--train` | none | MIDI files whose melodies are added to the Markov corpus |
 | `--midi-format` | `0` | `1` writes a Type-1 file: conductor track plus a named track per voice |
 | `--musicxml` | none | also write a two-staff MusicXML 3.1 score |
 | `--quiet` | off | print only the file names |
@@ -318,7 +345,6 @@ theory machine-checkable and proving the checker over a wider corpus:
 - **Four-part SATB harmonisation** with inner voices and doubling rules —
   the checker extended to four voices with spacing and doubling constraints.
 - Secondary dominants and modulation to the dominant or relative key.
-- Learning the Markov model from user-supplied MIDI files.
 - Motif development (sequence, inversion, augmentation) across phrases.
 
 ## License
