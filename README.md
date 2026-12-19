@@ -103,11 +103,15 @@ attempts on average (max 126, harmonic minor).
   name, tempo, 4/4 time signature, key signature, program changes (flute
   melody, acoustic bass), and note on/off pairs, with note-offs ordered before
   note-ons at the same tick.
+- **MusicXML** (`cantor/musicxml.py`): a two-staff score (melody in treble,
+  bass in bass clef) with key signature, 4/4 time and tempo, notes spelled
+  exactly as in the text report; opens in MuseScore, Finale or Dorico.
+  Tests parse it back and check every pitch, duration and bar total.
 - **Reports** (`cantor/report.py`): a text summary on the terminal and an
   optional self-contained HTML page with an SVG piano roll, chord symbols, the
   rule-check verdict and a Web Audio **Play** button.
-- **Committed samples**: `piece.mid` and `piece.html` (G major, seed 3,
-  16 bars).
+- **Committed samples**: `piece.mid`, `piece.html` and `piece.musicxml`
+  (G major, seed 3, 16 bars).
 
 ## Requirements
 
@@ -121,7 +125,7 @@ attempts on average (max 126, harmonic minor).
 Run from the repository root.
 
 ```
-$ python3 -m cantor --key G --mode major --seed 3 --bars 16 --out piece.mid --report piece.html
+$ python3 -m cantor --key G --mode major --seed 3 --bars 16 --out piece.mid --report piece.html --musicxml piece.musicxml
 Cantor: G major, 16 bars, 96 bpm, seed 3, order-2 Markov (attempt 1)
 progression: I IV I V IV ii V I I IV ii V I vi V I
 chords:      G C G D C Am D G G C Am D G Em D G
@@ -145,6 +149,7 @@ bass:        G3 B3 C4 E3 G3 G3 D3 F#3 C3 C3 A2 C3 D3 F#3 G3 B3 G3 G3 C3 C3 A2 C3
 notes: 61 melody, 31 bass
 voice leading: PASS (range, max leap, leap resolution, dissonant outlines, parallel 5ths/8ves, hidden 5ths/8ves, crossing, leading tone, augmented 2nds, cadences)
 wrote piece.mid (875 bytes, Type-0 MIDI, 480 ticks/quarter)
+wrote piece.musicxml (19102 bytes, MusicXML 3.1, 2 staves)
 wrote piece.html
 ```
 
@@ -181,6 +186,7 @@ Options:
 | `--order` | `2` | Markov order (1 or 2) |
 | `--out` | `piece.mid` | MIDI output path |
 | `--report` | none | also write the HTML report |
+| `--musicxml` | none | also write a two-staff MusicXML 3.1 score |
 | `--quiet` | off | print only the file names |
 
 The exit status is 0 when the piece passes every rule (it always should; the
@@ -194,7 +200,7 @@ length in a grid and exits 1 if any piece fails:
 ```
 $ python3 -m cantor.sweep --seeds 0-4 --bars 8,16
 swept 1050 pieces: 15 keys x 7 modes x 5 seeds x bars 8,16
-passed 1050 / 1050 (100.0%) in 5.2 s
+passed 1050 / 1050 (100.0%) in 4.6 s
 composer attempts: mean 1.84, max 19
   aeolian    mean 1.41  max 4
   dorian     mean 1.39  max 4
@@ -284,12 +290,14 @@ cantor/
   melody.py     harmony plan, rhythm, melody, compose()
   voicelead.py  rule checker + bass generator
   midi.py       Type-0 MIDI writer
+  musicxml.py   MusicXML score export
   report.py     text + HTML reports
   cli.py        command line
   sweep.py      batch key/mode/seed verification sweep
 tests/          unittest suite (includes a MIDI parser)
 piece.mid       sample output (G major, seed 3)
 piece.html      sample report for piece.mid
+piece.musicxml  sample score for piece.mid
 ```
 
 ## Roadmap
@@ -302,7 +310,7 @@ theory machine-checkable and proving the checker over a wider corpus:
 - Secondary dominants and modulation to the dominant or relative key.
 - Learning the Markov model from user-supplied MIDI files.
 - Motif development (sequence, inversion, augmentation) across phrases.
-- Type-1 multi-track MIDI and a MusicXML exporter.
+- Type-1 multi-track MIDI.
 
 ## License
 
