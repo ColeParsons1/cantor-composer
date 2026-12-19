@@ -44,3 +44,20 @@ class JsonExportTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReportCadenceTests(unittest.TestCase):
+    def test_cadence_labels(self):
+        from cantor.report import cadence_labels, html_report
+        piece = compose("G", "major", bars=16, seed=3)
+        self.assertEqual(cadence_labels(piece), {3: "HC", 7: "PAC", 11: "HC", 15: "PAC"})
+        page = html_report(piece)
+        self.assertEqual(page.count('class="cadence"'), 4)
+        self.assertIn("<td>PAC</td>", page)
+        self.assertIn("e.code === 'Space'", page)
+        # A consequent whose melody does not land on the tonic is imperfect.
+        last = [i for i, n in enumerate(piece.melody) if n.start < 8 * 4][-1]
+        piece.melody[last] = piece.melody[last]._replace(pitch=71)
+        self.assertEqual(cadence_labels(piece)[7], "IAC")
+        self.assertEqual(cadence_labels(compose("C", "major", bars=9, seed=1)),
+                         {3: "HC", 8: "PAC"})

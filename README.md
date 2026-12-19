@@ -296,7 +296,9 @@ python3 -m http.server 8000
 
 Then open http://localhost:8000/piece.html. The page shows the piano roll
 (melody in orange, bass in blue, chord symbols above each bar), the
-voice-leading verdict and a bar table. **Play** synthesises the piece with
+voice-leading verdict and a bar table. Phrase endings are labelled under
+the roll and in the table (HC = half cadence, PAC/IAC = perfect/imperfect
+authentic cadence). **Play** (or the Space bar) synthesises the piece with
 Web Audio and moves a playhead across the roll; the MIDI file is linked at
 the top.
 

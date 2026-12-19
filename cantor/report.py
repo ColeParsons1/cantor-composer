@@ -8,7 +8,7 @@ Audio player that plays the embedded note list in the browser.
 import html
 import json
 
-from .melody import BEATS_PER_BAR, check_piece
+from .melody import BEATS_PER_BAR, check_piece, phrase_ends
 from .theory import midi_to_name
 
 
@@ -64,6 +64,9 @@ function tone(t0, n, type, gain){
   g.gain.setTargetAtTime(v*0.6, s+0.05, 0.2); g.gain.linearRampToValueAtTime(0, e);
   o.connect(g).connect(ctx.destination); o.start(s); o.stop(e+0.05);
 }
+document.addEventListener('keydown', e => {
+  if (e.code === 'Space' && e.target === document.body) { e.preventDefault(); btn.onclick(); }
+});
 btn.onclick = () => {
   if (playing) { ctx.close(); ctx = null; playing = false; btn.textContent = 'Play'; clearInterval(timer); cursor.setAttribute('x', -10); return; }
   ctx = new (window.AudioContext || window.webkitAudioContext)();
@@ -82,13 +85,30 @@ btn.onclick = () => {
 """
 
 
+def cadence_labels(piece):
+    """``{bar_index: 'HC' | 'PAC'}`` for every phrase ending.
+
+    HC = half cadence (antecedent ends on V); PAC = perfect authentic
+    cadence (V-I in root position with the melody on the tonic); a
+    consequent whose melody ends elsewhere is an IAC (imperfect).
+    """
+    out = {}
+    for end, kind in phrase_ends(piece.bars):
+        if kind == "antecedent":
+            out[end] = "HC"
+        else:
+            last = [n for n in piece.melody if n.start < (end + 1) * BEATS_PER_BAR][-1]
+            out[end] = "PAC" if last.pitch % 12 == piece.key.tonic_pc else "IAC"
+    return out
+
+
 def _piano_roll(piece, px_per_beat=28, px_per_semi=7):
     notes = piece.melody + piece.bass
     lo = min(n.pitch for n in notes) - 2
     hi = max(n.pitch for n in notes) + 2
     x0, y0 = 44, 24
     width = x0 + piece.total_beats * px_per_beat + 10
-    height = y0 + (hi - lo + 1) * px_per_semi + 10
+    height = y0 + (hi - lo + 1) * px_per_semi + 26  # room for cadence labels
     flats = piece.key.uses_flats
 
     def y(p):
@@ -117,6 +137,11 @@ def _piano_roll(piece, px_per_beat=28, px_per_semi=7):
                          '<tspan fill="#7f8899">%s</tspan></text>'
                          % (x + 4, html.escape(piece.key.roman(r)),
                             html.escape(piece.key.chord_name(r))))
+    for bar, label in cadence_labels(piece).items():
+        x = x0 + (bar + 1) * BEATS_PER_BAR * px_per_beat - 4
+        parts.append('<text x="%d" y="%d" fill="#ffd479" font-size="11" '
+                     'text-anchor="end" class="cadence">%s</text>'
+                     % (x, height - 4, label))
     for n, color in [(n, "#ffb454") for n in piece.melody] + \
                     [(n, "#4fb3ff") for n in piece.bass]:
         parts.append('<rect x="%.1f" y="%d" width="%.1f" height="%d" rx="2" '
@@ -160,9 +185,10 @@ def html_report(piece, midi_name="piece.mid", violations=None,
         ("augmented_2nd", "no melodic augmented 2nd (b6&ndash;#7 in harmonic minor)"),
         ("cadence", "antecedents end on root-position V, consequents on root-position V&ndash;I, melody ends on the tonic"),
     ])
-    bars = "".join("<tr><td>%d</td><td>%s</td><td>%s</td><td>%s</td></tr>" % (
+    cads = cadence_labels(piece)
+    bars = "".join("<tr><td>%d</td><td>%s</td><td>%s</td><td>%s</td><td>%s</td></tr>" % (
         i + 1, html.escape(k.roman(piece.chords[i])),
-        html.escape(k.chord_name(piece.chords[i])), html.escape(s))
+        html.escape(k.chord_name(piece.chords[i])), html.escape(s), cads.get(i, ""))
         for i, s in enumerate(piece.bar_strings()))
     title = "Cantor &mdash; %s, seed %d" % (html.escape(k.name), piece.seed)
     return """<!DOCTYPE html>
@@ -181,7 +207,8 @@ MIDI file: <a href="%(midi)s" style="color:#7fb6ff">%(midi)s</a></p>
 <div class="card"><h3 style="margin-top:0">Voice-leading check: %(verdict)s</h3>
 <table>%(rules)s</table></div>
 <div class="card"><h3 style="margin-top:0">Bars</h3>
-<table><tr><th>bar</th><th>function</th><th>chord</th><th>melody</th></tr>%(rows)s</table></div>
+<table><tr><th>bar</th><th>function</th><th>chord</th><th>melody</th><th>cadence</th></tr>%(rows)s</table>
+<p class="sub" style="margin:8px 0 0">HC = half cadence, PAC = perfect authentic cadence, IAC = imperfect authentic cadence. Press <code>Space</code> to play or stop.</p></div>
 </main>
 <script type="application/json" id="piece-data">%(data)s</script>
 <script>%(js)s</script>
