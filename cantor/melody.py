@@ -22,7 +22,8 @@ import random
 
 from .markov import CORPUS, MarkovChain
 from .theory import Key, Note
-from .voicelead import (DEFAULT_RULES, Violation, check_leading_tone, check_lines,
+from .voicelead import (DEFAULT_RULES, Violation, check_augmented_seconds,
+                        check_leading_tone, check_lines,
                         check_sustained_crossing, outlines_dissonance,
                         generate_bass)
 
@@ -207,6 +208,7 @@ def check_piece(piece, rules=DEFAULT_RULES):
     # Melody notes between bass onsets must stay above the held bass too.
     v += check_sustained_crossing(piece.melody, piece.bass)
     v += check_leading_tone(piece.melody_line(), piece.key.leading_tone_pc)
+    v += check_augmented_seconds(piece.melody_line(), piece.key.midi_to_degree)
     return v + check_cadences(piece)
 
 
@@ -241,6 +243,8 @@ def _make_melody(key, chords, rhythms, chain, rng, rules):
                     leap = p - prev_p
                     if prev_p % 12 == lt_pc and not (leap == 1 or -2 <= leap <= -1):
                         return False
+                    if abs(d - degrees[-1]) == 1 and abs(leap) == 3:
+                        return False  # augmented 2nd
                     if abs(leap) > rules.upper_max_leap:
                         return False
                     if len(degrees) >= 2:

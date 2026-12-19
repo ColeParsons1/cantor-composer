@@ -18,6 +18,9 @@ Rules (all machine-checkable, see :func:`check_lines`):
                     different interval while the upper voice leaps (more
                     than a whole step)
 ``crossing``        the lower voice never sounds above the upper voice
+``augmented_2nd``   (key-aware, see :func:`check_augmented_seconds`) no
+                    melodic step between adjacent scale degrees that spans
+                    three semitones (b6 to #7 in harmonic minor)
 ``leading_tone``    (key-aware, see :func:`check_leading_tone`) a melodic
                     leading tone rises to the tonic, unless the line keeps
                     descending by step
@@ -188,6 +191,22 @@ def check_leading_tone(line, leading_pc):
         out.append(Violation("leading_tone", i + 1,
                              "leading tone %d moves %+d instead of rising to "
                              "the tonic" % (line[i], nxt)))
+    return out
+
+
+def check_augmented_seconds(line, degree_of):
+    """Flag melodic augmented 2nds: adjacent scale degrees 3 semitones apart.
+
+    ``degree_of(pitch)`` maps a pitch to its scale degree (or None).
+    """
+    out = []
+    for i in range(1, len(line)):
+        a, b = degree_of(line[i - 1]), degree_of(line[i])
+        if a is None or b is None:
+            continue
+        if abs(b - a) == 1 and abs(line[i] - line[i - 1]) == 3:
+            out.append(Violation("augmented_2nd", i, "augmented 2nd %d -> %d"
+                                 % (line[i - 1], line[i])))
     return out
 
 

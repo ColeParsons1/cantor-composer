@@ -33,7 +33,7 @@ def text_report(piece, violations=None):
     else:
         lines.append("voice leading: PASS (range, max leap, leap resolution, "
                      "dissonant outlines, parallel 5ths/8ves, hidden 5ths/8ves, "
-                     "crossing, leading tone, cadences)")
+                     "crossing, leading tone, augmented 2nds, cadences)")
     return "\n".join(lines)
 
 
@@ -157,6 +157,7 @@ def html_report(piece, midi_name="piece.mid", violations=None,
         ("hidden", "no hidden 5ths/octaves: similar motion into a perfect interval with a melodic leap"),
         ("crossing", "bass never above the melody, even under a held bass note"),
         ("leading_tone", "the leading tone rises to the tonic unless the line descends by step"),
+        ("augmented_2nd", "no melodic augmented 2nd (b6&ndash;#7 in harmonic minor)"),
         ("cadence", "antecedents end on root-position V, consequents on root-position V&ndash;I, melody ends on the tonic"),
     ])
     bars = "".join("<tr><td>%d</td><td>%s</td><td>%s</td><td>%s</td></tr>" % (

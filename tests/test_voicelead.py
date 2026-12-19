@@ -118,6 +118,28 @@ class RuleCheckerTests(unittest.TestCase):
                       [v.message for v in check_cadences(end)])
         self.assertEqual(check_cadences(piece), [])
 
+    def test_planted_augmented_second(self):
+        from cantor.voicelead import check_augmented_seconds
+        k = Key("A", "minor")                    # harmonic: F, G#
+        v = check_augmented_seconds([69, 65, 68, 69], k.midi_to_degree)
+        self.assertEqual([(x.rule, x.index) for x in v], [("augmented_2nd", 2)])
+        self.assertEqual(check_augmented_seconds([69, 68, 69, 71], k.midi_to_degree), [])
+        # A minor 3rd that skips a degree is fine (A4 -> C5).
+        self.assertEqual(check_augmented_seconds([69, 72], k.midi_to_degree), [])
+        # Aeolian has no augmented 2nd at all.
+        a = Key("A", "aeolian")
+        self.assertEqual(check_augmented_seconds([65, 67, 69], a.midi_to_degree), [])
+
+    def test_minor_pieces_avoid_augmented_seconds(self):
+        for seed in range(6):
+            piece = compose("D", "minor", bars=8, seed=seed)
+            self.assertNotIn("augmented_2nd", rules_of(check_piece(piece)))
+            lines = piece.melody_line()
+            degs = [piece.key.midi_to_degree(p) for p in lines]
+            for i in range(1, len(lines)):
+                if abs(degs[i] - degs[i - 1]) == 1:
+                    self.assertLessEqual(abs(lines[i] - lines[i - 1]), 2)
+
     def test_planted_unresolved_leap(self):
         self.assertEqual(rules_of(check_leap_resolution([60, 69, 71])), ["leap_resolution"])
         self.assertEqual(rules_of(check_leap_resolution([60, 69, 69])), ["leap_resolution"])

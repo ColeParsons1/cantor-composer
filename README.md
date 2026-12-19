@@ -37,8 +37,8 @@ non-zero if anything fails. The checker is exercised from both sides:
   spliced into an otherwise-passing real piece (no false negatives).
 
 The rules checked today: `range`, `max_leap`, `leap_resolution`,
-`outline`, `parallels`, `hidden`, `crossing`, `leading_tone`, `cadence` (see the
-table under Features).
+`outline`, `parallels`, `hidden`, `crossing`, `leading_tone`, `augmented_2nd`,
+`cadence` (see the table under Features).
 
 **How it is scored** — run the test suite:
 
@@ -96,6 +96,7 @@ attempts on average (max 126, harmonic minor).
   | `parallels` | no parallel perfect 5ths or octaves/unisons (compound intervals included) |
   | `hidden` | no hidden (direct) 5ths or octaves: both voices move the same way into a perfect 5th/octave while the melody leaps more than a whole step |
   | `crossing` | the bass never sounds above the melody, including melody notes that move while a bass note is held |
+  | `augmented_2nd` | no melodic step between adjacent scale degrees that spans 3 semitones (the b6-#7 of harmonic minor) |
   | `cadence` | every phrase ends on its planned cadence: antecedents on V (half cadence), consequents V-I (authentic cadence), both chords in root position on their downbeats, and the melody ends on the tonic |
   | `leading_tone` | in modes with a leading tone (major, harmonic minor, lydian) a melodic leading tone rises a semitone to the tonic, unless the line continues down by step |
 - **MIDI** (`cantor/midi.py`): Type-0 SMF writer with VLQ delta times, track
@@ -142,7 +143,7 @@ chords:      G C G D C Am D G G C Am D G Em D G
   bar 16  I     G4
 bass:        G3 B3 C4 E3 G3 G3 D3 F#3 C3 C3 A2 C3 D3 F#3 G3 B3 G3 G3 C3 C3 A2 C3 D3 F#3 G3 G3 E3 E3 D3 A2 G2
 notes: 61 melody, 31 bass
-voice leading: PASS (range, max leap, leap resolution, dissonant outlines, parallel 5ths/8ves, hidden 5ths/8ves, crossing, leading tone, cadences)
+voice leading: PASS (range, max leap, leap resolution, dissonant outlines, parallel 5ths/8ves, hidden 5ths/8ves, crossing, leading tone, augmented 2nds, cadences)
 wrote piece.mid (875 bytes, Type-0 MIDI, 480 ticks/quarter)
 wrote piece.html
 ```
@@ -164,7 +165,7 @@ chords:      Dm Gm Edim A Bb Edim A Dm
   bar  8  i     D5
 bass:        D4 D4 G3 G3 E3 E3 A3 A3 Bb3 F3 E3 E3 A3 A3 D4
 notes: 26 melody, 15 bass
-voice leading: PASS (range, max leap, leap resolution, dissonant outlines, parallel 5ths/8ves, hidden 5ths/8ves, crossing, leading tone, cadences)
+voice leading: PASS (range, max leap, leap resolution, dissonant outlines, parallel 5ths/8ves, hidden 5ths/8ves, crossing, leading tone, augmented 2nds, cadences)
 wrote dm.mid (433 bytes, Type-0 MIDI, 480 ticks/quarter)
 ```
 
@@ -193,13 +194,13 @@ length in a grid and exits 1 if any piece fails:
 ```
 $ python3 -m cantor.sweep --seeds 0-4 --bars 8,16
 swept 1050 pieces: 15 keys x 7 modes x 5 seeds x bars 8,16
-passed 1050 / 1050 (100.0%) in 4.6 s
-composer attempts: mean 1.93, max 19
+passed 1050 / 1050 (100.0%) in 5.2 s
+composer attempts: mean 1.84, max 19
   aeolian    mean 1.41  max 4
   dorian     mean 1.39  max 4
   lydian     mean 2.59  max 19
   major      mean 2.27  max 17
-  minor      mean 3.13  max 18
+  minor      mean 2.50  max 9
   mixolydian mean 1.40  max 4
   phrygian   mean 1.31  max 4
 ```
